@@ -26,7 +26,6 @@
         </div>
 
         @foreach ($menu as $grup)
-            <div class="menu-judul">{{ $grup['judul'] }}</div>
             @foreach ($grup['item'] as $m)
                 @if (isset($m['anak']))
                     <details class="menu-grup" {{ $m['buka'] ? 'open' : '' }}>
