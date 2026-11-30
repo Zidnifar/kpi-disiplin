@@ -1051,10 +1051,12 @@ table.tabel {
 .kry-tabel-border {
     border: 1px solid var(--garis);
     border-radius: 14px;
+    overflow: hidden;
+    background: #fff;
 }
 
 .kry-tabel th {
-    background: #fff;
+    background: #f7f9fb;
     color: #111827;
     font-weight: 700;
     padding: 12px 16px;
