@@ -292,7 +292,17 @@ class DashboardController extends Controller
     {
         $saya = $pengguna->karyawan;
         if (! $saya) {
-            return ['kartu' => [], 'tugas' => [], 'bagian' => null, 'extra' => []];
+            return [
+                'kartu' => [],
+                'tugas' => [],
+                'bagian' => null,
+                'extra' => [
+                    'hasil' => null,
+                    'lembur' => null,
+                    'konfirmasi_list' => collect(),
+                    'riwayat_kpi' => collect(),
+                ],
+            ];
         }
 
         $terakhir = Absensi::where('id_karyawan', $saya->id_karyawan)->max('tanggal_absen');
@@ -309,16 +319,30 @@ class DashboardController extends Controller
             }
         }
 
-        $hasil = HasilKpi::with('periode')->where('id_karyawan', $saya->id_karyawan)
-            ->where('status_validasi', KpiService::VALIDASI_OK)->get()
-            ->sortByDesc(fn (HasilKpi $h) => $h->periode->tahun * 10 + $h->periode->triwulan)->first();
+        $riwayatKpi = HasilKpi::with(['periode', 'predikat'])
+            ->where('id_karyawan', $saya->id_karyawan)
+            ->where('status_validasi', KpiService::VALIDASI_OK)
+            ->get()
+            ->sortBy(fn (HasilKpi $h) => ($h->periode->tahun ?? 0) * 10 + ($h->periode->triwulan ?? 0))
+            ->values();
+
+        $hasil = $riwayatKpi->last();
+
+        $konfirmasiList = Absensi::with(['jadwal', 'kesalahan'])
+            ->where('id_karyawan', $saya->id_karyawan)
+            ->whereHas('kesalahan', fn ($q) => $q->where('status_perbaikan', '!=', 'Selesai'))
+            ->whereDoesntHave('konfirmasi')
+            ->orderByDesc('tanggal_absen')
+            ->limit(5)
+            ->get();
 
         $konfirmasi = $this->jumlahBelumKonfirmasi($saya);
 
         $lembur = RencanaLembur::with(['pengaju', 'persetujuan.pengguna.karyawan'])
             ->whereHas('detail', fn ($q) => $q->where('id_karyawan', $saya->id_karyawan))
             ->where('status_rencana', '!=', RencanaLembur::DRAF)
-            ->orderByDesc('tanggal_lembur')->first();
+            ->orderByDesc('tanggal_lembur')
+            ->first();
 
         return [
             'kartu' => [
@@ -329,7 +353,12 @@ class DashboardController extends Controller
             ],
             'tugas' => [$this->tugasKonfirmasi($konfirmasi)],
             'bagian' => 'karyawan',
-            'extra' => ['hasil' => $hasil, 'lembur' => $lembur],
+            'extra' => [
+                'hasil' => $hasil,
+                'lembur' => $lembur,
+                'konfirmasi_list' => $konfirmasiList,
+                'riwayat_kpi' => $riwayatKpi,
+            ],
         ];
     }
 

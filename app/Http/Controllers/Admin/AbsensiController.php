@@ -18,10 +18,7 @@ class AbsensiController extends Controller
 {
     use MemakaiBulan;
 
-    /**
-     * Ukuran file maksimal (KB). Di Vercel isi permintaan dibatasi sekitar 4,5 MB, dan file dikirim dua kali
-     * (unggah, lalu konfirmasi impor dalam bentuk base64 yang ~33% lebih besar), jadi dibatasi 2 MB.
-     */
+    
     private const MAKS_UKURAN_KB = 2048;
 
     public function index(Request $request)
@@ -66,12 +63,7 @@ class AbsensiController extends Controller
         return view('admin.absensi.impor', ['pratinjau' => null]);
     }
 
-    /**
-     * Langkah 1: unggah file, tampilkan 5 baris pertama. Belum ada yang disimpan.
-     *
-     * File TIDAK ditulis ke disk server (di Vercel disk hanya-baca). Isinya dibaca dari file unggahan sementara PHP,
-     * lalu dikirim kembali ke halaman pratinjau sebagai teks base64 di kolom tersembunyi "token".
-     */
+    
     public function pratinjau(Request $request, AbsensiImportService $layanan)
     {
         $request->validate([
@@ -107,7 +99,7 @@ class AbsensiController extends Controller
         ]);
     }
 
-    /** Langkah 2: impor sungguhan dari isi file yang dikirim kembali oleh halaman pratinjau. */
+   
     public function proses(Request $request, AbsensiImportService $layanan): RedirectResponse
     {
         $data = $request->validate([
@@ -122,7 +114,6 @@ class AbsensiController extends Controller
                 ->with('galat', 'Data file tidak valid atau terlalu besar. Silakan unggah ulang.');
         }
 
-        // PhpSpreadsheet membutuhkan jalur file: pakai berkas sementara PHP (folder sementara sistem boleh ditulis)
         $sementara = tempnam(sys_get_temp_dir(), 'impor');
         file_put_contents($sementara, $isi);
 

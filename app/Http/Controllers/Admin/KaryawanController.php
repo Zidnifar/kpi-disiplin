@@ -84,12 +84,6 @@ class KaryawanController extends Controller
         return redirect()->route('admin.karyawan.index')->with('sukses', 'Data karyawan berhasil diperbarui.');
     }
 
-    /**
-     * Menghapus data karyawan.
-     *
-     * Karyawan yang sudah punya absensi/KPI hanya dihapus bila admin memilih "hapus beserta data"
-     * (field hapus_beserta_data = 1). Semua proses dibungkus transaction supaya batal bersama bila gagal.
-     */
     public function destroy(Request $request, Karyawan $karyawan): RedirectResponse
     {
         $id = $karyawan->id_karyawan;
@@ -118,7 +112,6 @@ class KaryawanController extends Controller
                     Absensi::where('id_karyawan', $id)->delete();
                 }
 
-                // akun yang pernah memeriksa/memvalidasi/mencatat data orang lain: lepaskan dulu
                 if ($akun = $karyawan->pengguna) {
                     HasilKpi::where('id_pemeriksa', $akun->id_pengguna)->update(['id_pemeriksa' => null]);
                     HasilKpi::where('id_pemvalidasi', $akun->id_pengguna)->update(['id_pemvalidasi' => null]);
@@ -129,7 +122,6 @@ class KaryawanController extends Controller
                 $karyawan->delete();
             });
         } catch (QueryException $e) {
-            report($e); // detailnya ada di storage/logs/laravel.log
 
             return redirect()->route('admin.karyawan.index')
                 ->with('galat', 'Data karyawan gagal dihapus karena masih terikat dengan data lain.');
@@ -158,8 +150,14 @@ class KaryawanController extends Controller
             $unikNip->ignore($karyawan->id_karyawan, 'id_karyawan');
         }
 
+        $unikPin = Rule::unique('karyawan', 'pin');
+        if ($karyawan) {
+            $unikPin->ignore($karyawan->id_karyawan, 'id_karyawan');
+        }
+
         return [
             'nip' => ['nullable', 'string', 'max:20', $unikNip],
+            'pin' => ['nullable', 'string', 'max:20', $unikPin],
             'nama_karyawan' => ['required', 'string', 'max:100'],
             'jabatan' => ['required', 'string', 'max:100'],
             'id_dept' => ['required', Rule::exists('departemen', 'id_dept')],
@@ -173,6 +171,9 @@ class KaryawanController extends Controller
     /** @return array<string,string> */
     private function pesan(): array
     {
-        return ['nip.unique' => 'NIP sudah dipakai karyawan lain.'];
+        return [
+            'nip.unique' => 'NIP sudah dipakai karyawan lain.',
+            'pin.unique' => 'PIN mesin sudah dipakai karyawan lain.',
+        ];
     }
 }

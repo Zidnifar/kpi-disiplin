@@ -1005,3 +1005,275 @@ table.tabel {
     text-align: center;
     font-size: 11px;
 }
+
+/* ---------- dashboard karyawan ---------- */
+.kry-dash {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.kry-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.kry-stat-card {
+    min-height: 98px;
+    padding: 18px 22px;
+}
+
+.kry-stat-angka {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.kry-stat-label {
+    font-size: 13px;
+    color: var(--abu);
+    margin-top: 4px;
+}
+
+.kry-mid-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+    gap: 20px;
+    align-items: stretch;
+}
+
+.kry-panel {
+    padding: 22px 24px;
+    gap: 16px;
+}
+
+.kry-tabel-border {
+    border: 1px solid var(--garis);
+    border-radius: 14px;
+}
+
+.kry-tabel th {
+    background: #fff;
+    color: #111827;
+    font-weight: 700;
+    padding: 12px 16px;
+}
+
+.kry-tabel td {
+    padding: 13px 16px;
+    border-bottom: 1px solid #eef2f6;
+}
+
+.kry-chart-wrap {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    height: 225px;
+    padding-top: 6px;
+}
+
+.kry-chart-y {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--abu);
+    padding-bottom: 24px;
+    text-align: right;
+    min-width: 24px;
+}
+
+.kry-chart-plot {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    align-items: end;
+    border-bottom: 1px solid var(--garis);
+    padding: 0 6px 8px;
+}
+
+.kry-bar-col {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.kry-bar-val {
+    font-size: 12px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.kry-bar-track {
+    width: 100%;
+    max-width: 54px;
+    height: 145px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.kry-bar-fill {
+    width: 100%;
+    background: #ffd3a1;
+    border-radius: 10px 10px 4px 4px;
+    transition: height 0.25s ease;
+}
+
+.kry-bar-fill.is-active {
+    background: var(--oranye);
+}
+
+.kry-bar-placeholder {
+    width: 44px;
+    height: 36px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    color: var(--abu);
+}
+
+.kry-bar-label {
+    font-size: 12px;
+    color: var(--abu);
+    margin-top: 2px;
+}
+
+.kry-status-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: #ffedd5;
+    color: #c2410c;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.kry-stepper {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    padding: 8px 0 4px;
+}
+
+.kry-stepper::before {
+    content: "";
+    position: absolute;
+    top: 22px;
+    left: 12.5%;
+    right: 12.5%;
+    height: 2px;
+    background: #e5e7eb;
+    z-index: 0;
+}
+
+.kry-step {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+}
+
+.kry-step-circle {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #fff;
+    border: 1.5px solid #cbd5e1;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    margin-bottom: 4px;
+}
+
+.kry-step.is-done .kry-step-circle,
+.kry-step.is-current .kry-step-circle {
+    background: var(--oranye);
+    border-color: var(--oranye);
+    color: #fff;
+}
+
+.kry-step-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.kry-step-sub {
+    font-size: 12px;
+    color: var(--abu);
+}
+
+.kry-bottom-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.kry-shortcut {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 20px;
+    text-decoration: none;
+    transition: border-color 0.15s ease;
+}
+
+.kry-shortcut:hover {
+    border-color: var(--oranye);
+}
+
+.kry-shortcut-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.kry-shortcut-sub {
+    font-size: 12.5px;
+    color: var(--abu);
+    margin-top: 2px;
+}
+
+@media (max-width: 1100px) {
+    .kry-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .kry-mid-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .kry-bottom-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .kry-stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .kry-stepper {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .kry-stepper::before {
+        display: none;
+    }
+}

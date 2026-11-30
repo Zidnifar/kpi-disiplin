@@ -11,31 +11,30 @@ use App\Models\KesalahanAbsensi;
 use App\Models\ShiftKerja;
 use Carbon\Carbon;
 use DateTimeInterface;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
-/**
- * Impor data scan mesin absensi (xlsx/xls/csv) menjadi rekap harian di tabel absensi.
- *
- * Format file yang dibaca (nama kolom dicari otomatis, huruf besar/kecil diabaikan):
- *   - pengenal karyawan : nip / pin / id
- *   - nama              : nama / name
- *   - waktu scan        : satu kolom "waktu" (tanggal + jam) ATAU kolom "tanggal" dan "jam" terpisah
- * Satu baris = satu kali scan. Beberapa scan per hari digabung: scan pertama = masuk, scan terakhir = pulang.
- */
 class AbsensiImportService
 {
-    private const ALIAS_NIP = ['nip', 'pin', 'id', 'no id', 'no. id', 'nomor'];
+    private const ALIAS_NIP = ['nip', 'no id', 'no. id', 'nomor'];
+    private const ALIAS_PIN = ['pin', 'id'];
     private const ALIAS_NAMA = ['nama', 'name', 'nama karyawan'];
-    private const ALIAS_WAKTU = ['waktu', 'tanggal/waktu', 'tanggal waktu', 'datetime', 'waktu scan', 'scan'];
+    private const ALIAS_WAKTU = ['waktu', 'tanggal/waktu', 'tanggal waktu', 'datetime', 'waktu scan', 'tanggal scan', 'scan'];
     private const ALIAS_TANGGAL = ['tanggal', 'date', 'tgl'];
     private const ALIAS_JAM = ['jam', 'time', 'jam scan'];
     private const ALIAS_SHIFT = ['shift', 'kode shift', 'nama shift', 'jadwal'];
+    private const ALIAS_IO = ['i/o', 'io', 'in/out', 'masuk/keluar'];
 
-    /** Dua scan yang jaraknya kurang dari ini dianggap satu scan (tap ganda). */
     private const MIN_JARAK_SCAN_MENIT = 60;
+
+    private const MAKS_DURASI_SESI_MENIT = 18 * 60;
+
+    private const MIN_DURASI_KERJA_MENIT = 120;
+    private const TOLERANSI_PULANG_MENIT = 6 * 60;
 
     public const STATUS_DIPROSES = 'Diproses';
     public const STATUS_SELESAI = 'Selesai';
@@ -75,53 +74,63 @@ class AbsensiImportService
     }
 
     /**
-     * Membaca file tanpa menyimpan apa pun, untuk layar pratinjau sebelum impor.
-     *
-     * @return array{total:int, contoh:array<int,array{nip:string,nama:string,tanggal:string,shift:string,jam:string}>}
+     * @return array{total:int, contoh:array<int,array<string,string>>}
      */
     public function pratinjau(string $path, int $jumlah = 5): array
     {
         $baris = $this->bacaBaris($path);
-        $contoh = [];
-        foreach (array_slice($baris, 0, $jumlah) as $b) {
-            $contoh[] = [
-                'nip' => $b['kunci'],
-                'nama' => $b['nama'],
-                'tanggal' => $b['waktu']->translatedFormat('d M Y'),
-                'shift' => $b['shift'],
-                'jam' => $b['waktu']->format('H:i'),
-            ];
+        $adaIo = $this->adaKolomIo($baris);
+
+        $perOrang = [];
+        foreach ($baris as $b) {
+            $kunciOrang = $b['pin'] !== ''
+                ? 'pin:' . $b['pin']
+                : ($b['kunci'] !== '' ? 'nip:' . $this->normNip($b['kunci']) : 'nama:' . $this->normNama($b['nama']));
+            $perOrang[$kunciOrang][] = $b;
         }
 
-        return ['total' => count($baris), 'contoh' => $contoh];
+        $contoh = [];
+        foreach ($perOrang as $scan) {
+            usort($scan, fn (array $a, array $b) => $a['waktu']->timestamp <=> $b['waktu']->timestamp);
+            $daftarSesi = $adaIo ? $this->susunSesi($scan) : $this->sesiPerHari($scan);
+            $pertama = $scan[0];
+
+            foreach ($daftarSesi as $sesi) {
+                $acuan = $sesi['masuk'] ?? $sesi['pulang'];
+                $jamMasuk = $sesi['masuk']?->format('H:i') ?? '—';
+                $contoh[] = [
+                    'nip' => $pertama['kunci'] !== '' ? $pertama['kunci'] : '—',
+                    'nama' => $pertama['nama'],
+                    'tanggal' => $acuan->translatedFormat('d M Y'),
+                    'shift' => $pertama['shift'],
+                    'jam' => $jamMasuk,   
+                    'masuk' => $jamMasuk,
+                    'pulang' => $sesi['pulang']?->format('H:i') ?? '—',
+                ];
+            }
+        }
+
+        return ['total' => count($baris), 'contoh' => array_slice($contoh, 0, $jumlah)];
     }
 
+    // ------------------------------------------------------------------ pemrosesan
+
     /**
-     * @param array<int,array{kunci:string,nama:string,shift:string,waktu:Carbon}> $baris
+     * @param array<int,array{kunci:string,pin:string,nama:string,shift:string,arah:?string,waktu:Carbon}> $baris
      * @return array<string,mixed>
      */
     private function proses(array $baris, Carbon $awal, Carbon $akhir, ImporAbsensi $impor): array
     {
-        $karyawanAktif = Karyawan::where('status_karyawan', 'Aktif')->get();
-        $petaNip = [];
-        $petaNama = [];
-        foreach ($karyawanAktif as $k) {
-            if ($k->nip !== null && $k->nip !== '') {
-                $petaNip[$this->normNip($k->nip)] = $k;
-            }
-            $petaNama[$this->normNama($k->nama_karyawan)] = $k;
-        }
+        $peta = $this->petaKaryawan();
 
         $semuaShift = ShiftKerja::where('status_shift', 'Aktif')->get();
-        // peta kode/nama shift (huruf kecil) -> shift, untuk kolom "Shift" di file mesin (opsional)
         $petaShift = [];
         foreach ($semuaShift as $sk) {
             $petaShift[mb_strtolower(trim($sk->kode_shift))] = $sk;
             $petaShift[mb_strtolower(trim($sk->nama_shift))] = $sk;
         }
-        $shiftFile = [];
         $jadwal = JadwalShift::with('shift')
-            ->whereBetween('tanggal_jadwal', [$awal->toDateString(), $akhir->toDateString()])
+            ->whereBetween('tanggal_jadwal', [$awal->copy()->subDay()->toDateString(), $akhir->toDateString()])
             ->get()
             ->keyBy(fn (JadwalShift $j) => $j->id_karyawan . '|' . $j->tanggal_jadwal->toDateString());
 
@@ -135,59 +144,109 @@ class AbsensiImportService
             'tidak_cocok' => [],
         ];
 
-        // 1. kelompokkan scan per (karyawan, tanggal)
-        $kelompok = [];
+        $adaIo = $this->adaKolomIo($baris);
+        $batasScan = $akhir->copy()->addDay()->endOfDay();
+
+        $scanPerKaryawan = [];
         foreach ($baris as $b) {
-            if ($b['waktu']->lt($awal) || $b['waktu']->gt($akhir)) {
+            if ($b['waktu']->lt($awal) || $b['waktu']->gt($batasScan)) {
                 $ringkasan['baris_di_luar_periode']++;
                 continue;
             }
-            $karyawan = $petaNip[$this->normNip($b['kunci'])] ?? $petaNama[$this->normNama($b['nama'])] ?? null;
+            $karyawan = $this->cocokkanKaryawan($b, $peta);
             if ($karyawan === null) {
-                $ringkasan['tidak_cocok'][$b['kunci'] . ' / ' . $b['nama']] = true;
+                $label = $b['kunci'] !== '' ? $b['kunci'] : ($b['pin'] !== '' ? 'PIN ' . $b['pin'] : '-');
+                $ringkasan['tidak_cocok'][$label . ' / ' . $b['nama']] = true;
                 continue;
             }
-            $kunciKelompok = $karyawan->id_karyawan . '|' . $b['waktu']->toDateString();
-            $kelompok[$kunciKelompok][] = $b['waktu'];
-            if (($b['shift'] ?? '') !== '' && ! isset($shiftFile[$kunciKelompok])) {
-                $shiftFile[$kunciKelompok] = mb_strtolower($b['shift']);
-            }
+            $scanPerKaryawan[$karyawan->id_karyawan][] = $b;
         }
         $ringkasan['tidak_cocok'] = array_keys($ringkasan['tidak_cocok']);
 
-        // 2. satu rekap per kelompok
-        $diproses = [];
-        foreach ($kelompok as $kunci => $scan) {
-            [$idKaryawan, $tanggal] = explode('|', $kunci);
-            $diproses[$kunci] = true;
-            usort($scan, fn (Carbon $a, Carbon $b) => $a->timestamp <=> $b->timestamp);
+        $perHari = [];
+        foreach ($scanPerKaryawan as $idKaryawan => $scan) {
+            usort($scan, fn (array $a, array $b) => $a['waktu']->timestamp <=> $b['waktu']->timestamp);
+            $daftarSesi = $adaIo ? $this->susunSesi($scan) : $this->sesiPerHari($scan);
 
-            $jadwalHari = $jadwal->get($kunci);
-            $shiftDariFile = isset($shiftFile[$kunci]) ? ($petaShift[$shiftFile[$kunci]] ?? null) : null;
-            $shift = $jadwalHari?->shift ?? $shiftDariFile ?? $this->tebakShift($scan[0], $semuaShift);
-            $masalahTambahan = [];
-            if ($shift === null) {
-                continue; // belum ada shift sama sekali di sistem
+            foreach ($daftarSesi as $sesi) {
+                if ($sesi['masuk'] !== null) {
+                    $tanggal = $sesi['masuk']->toDateString();
+                    $jadwalHari = $jadwal->get($idKaryawan . '|' . $tanggal);
+                } else {
+                    $jadwalHari = $this->cariJadwalUntukPulang($idKaryawan, $sesi['pulang'], $jadwal);
+                    $tanggal = $jadwalHari ? $jadwalHari->tanggal_jadwal->toDateString() : $sesi['pulang']->toDateString();
+                }
+
+                if ($tanggal < $awal->toDateString() || $tanggal > $akhir->toDateString()) {
+                    $ringkasan['baris_di_luar_periode']++;
+                    continue;
+                }
+
+                $kunci = $idKaryawan . '|' . $tanggal;
+                $perHari[$kunci]['id_karyawan'] = $idKaryawan;
+                $perHari[$kunci]['tanggal'] = $tanggal;
+                $perHari[$kunci]['jadwal'] = $jadwalHari;
+                $perHari[$kunci]['sesi'][] = $sesi;
             }
+        }
+
+        $diproses = [];
+        foreach ($perHari as $kunci => $hari) {
+            $idKaryawan = $hari['id_karyawan'];
+            $tanggal = $hari['tanggal'];
+            $diproses[$kunci] = true;
+
+            $gabungan = $this->gabungkanSesi($hari['sesi']);
+            $masuk = $gabungan['masuk'];
+            $pulang = $gabungan['pulang'];
+
+            $jadwalHari = $hari['jadwal'];
+            $shiftDariFile = $gabungan['shift'] !== '' ? ($petaShift[mb_strtolower($gabungan['shift'])] ?? null) : null;
+            $shift = $jadwalHari?->shift
+                ?? $shiftDariFile
+                ?? $this->tebakShift($masuk ?? $pulang, $semuaShift, $masuk === null);
+            if ($shift === null) {
+                continue; 
+            }
+
+            $masalahTambahan = [];
             if ($jadwalHari === null && $shiftDariFile === null) {
                 $masalahTambahan[] = 'Tidak ada jadwal';
             }
             if ($jadwalHari === null && $shiftDariFile !== null) {
-                // shift dibaca dari file mesin: simpan sebagai jadwal agar impor ulang konsisten
                 $jadwalHari = JadwalShift::create([
                     'id_karyawan' => $idKaryawan,
                     'id_shift' => $shiftDariFile->id_shift,
                     'tanggal_jadwal' => $tanggal,
                 ]);
             }
-            if (count($scan) > 2) {
+            if ($gabungan['ganda']) {
                 $masalahTambahan[] = 'Berpotensi ganda';
             }
 
-            [$masuk, $pulang] = $this->tentukanMasukPulang($scan, $shift);
+            if ($gabungan['tunggal']) {
+                [$jamMasuk, $jamPulang] = $this->tentukanMasukPulang($masuk, $shift);
+            } else {
+                $jamMasuk = $masuk?->format('H:i:s');
+                $jamPulang = $pulang?->format('H:i:s');
+            }
+
+            if ($jamMasuk === null || $jamPulang === null) {
+                $tersimpan = Absensi::where('id_karyawan', $idKaryawan)->whereDate('tanggal_absen', $tanggal)->first();
+                if ($tersimpan) {
+                    $jamMasuk ??= $tersimpan->jam_masuk;
+                    $jamPulang ??= $tersimpan->jam_pulang;
+                }
+            }
+
+            if ($masuk !== null && $pulang !== null
+                && ($pulang->timestamp - $masuk->timestamp) < self::MIN_DURASI_KERJA_MENIT * 60) {
+                $masalahTambahan[] = 'Durasi kerja terlalu singkat';
+            }
+
             $hasil = AttendanceRules::evaluasi(
-                $masuk,
-                $pulang,
+                $jamMasuk,
+                $jamPulang,
                 $shift->jam_mulai,
                 $shift->jam_selesai,
                 (int) $shift->toleransi_menit,
@@ -196,14 +255,20 @@ class AbsensiImportService
             $masalah = array_values(array_unique(array_merge($hasil['masalah'], $masalahTambahan)));
             $status = $masalah === [] ? $hasil['status'] : AttendanceRules::PERLU_DICEK;
 
-            $this->simpanAbsensi($idKaryawan, $tanggal, $jadwalHari?->id_jadwal, $impor, $masuk, $pulang, $status, $masalah, $ringkasan);
+            $this->simpanAbsensi($idKaryawan, $tanggal, $jadwalHari?->id_jadwal, $impor, $jamMasuk, $jamPulang, $status, $masalah, $ringkasan);
         }
 
-        // 3. hari terjadwal yang tidak ada di file sama sekali
+        $tanggalScan = array_map(fn (array $b) => $b['waktu']->toDateString(), $baris);
+        $tglAwalFile = $tanggalScan === [] ? null : min($tanggalScan);
+        $tglAkhirFile = $tanggalScan === [] ? null : max($tanggalScan);
+
         $hariIni = Carbon::today()->toDateString();
         foreach ($jadwal as $kunci => $j) {
             $tanggal = $j->tanggal_jadwal->toDateString();
-            if (isset($diproses[$kunci]) || $tanggal > $hariIni) {
+            if (isset($diproses[$kunci]) || $tanggal > $hariIni || $tanggal < $awal->toDateString()) {
+                continue;
+            }
+            if ($tglAwalFile === null || $tanggal < $tglAwalFile || $tanggal > $tglAkhirFile) {
                 continue;
             }
             if (Absensi::where('id_karyawan', $j->id_karyawan)->whereDate('tanggal_absen', $tanggal)->exists()) {
@@ -242,7 +307,6 @@ class AbsensiImportService
     ): void {
         $ada = Absensi::where('id_karyawan', $idKaryawan)->whereDate('tanggal_absen', $tanggal)->first();
 
-        // jangan menimpa pekerjaan admin/karyawan: sudah ada konfirmasi atau kesalahan yang diselesaikan
         if ($ada && $this->terkunci($ada)) {
             $ringkasan['dilewati_sudah_dikonfirmasi']++;
 
@@ -286,44 +350,249 @@ class AbsensiImportService
             || $absensi->kesalahan()->where('status_perbaikan', 'Selesai')->exists();
     }
 
-    /**
-     * @param array<int,Carbon> $scan terurut naik
-     * @return array{0:?string,1:?string} [jam masuk, jam pulang]
-     */
-    private function tentukanMasukPulang(array $scan, ShiftKerja $shift): array
-    {
-        $pertama = $scan[0];
-        $terakhir = $scan[count($scan) - 1];
-        $jarakMenit = ($terakhir->timestamp - $pertama->timestamp) / 60;
+    // ------------------------------------------------------------------ pasangan masuk-keluar
 
-        if (count($scan) >= 2 && $jarakMenit >= self::MIN_JARAK_SCAN_MENIT) {
-            return [$pertama->format('H:i:s'), $terakhir->format('H:i:s')];
+    /**
+     *
+     * @param array<int,array<string,mixed>> $scan 
+     * @return array<int,array<string,mixed>> 
+     */
+    private function susunSesi(array $scan): array
+    {
+        $sesi = [];
+        $terbuka = null;  
+        $terakhir = null; 
+        foreach ($scan as $s) {
+            if ($s['arah'] === 'lain') {
+                continue;
+            }
+
+            $waktu = $s['waktu'];
+            $arah = $s['arah'] ?? ($terbuka === null ? 'masuk' : 'keluar');
+
+            if ($arah === 'masuk') {
+                if ($terbuka !== null && $this->selisihMenit($sesi[$terbuka]['masuk'], $waktu) < self::MIN_JARAK_SCAN_MENIT) {
+                    continue; // tap ganda
+                }
+                $sesi[] = $this->sesiBaru($waktu, null, $s['shift']);
+                $terbuka = array_key_last($sesi);
+                $terakhir = null;
+                continue;
+            }
+
+            // keluar
+            if ($terbuka !== null && $this->selisihMenit($sesi[$terbuka]['masuk'], $waktu) <= self::MAKS_DURASI_SESI_MENIT) {
+                $sesi[$terbuka]['pulang'] = $waktu;
+                $terakhir = $terbuka;
+                $terbuka = null;
+                continue;
+            }
+            if ($terakhir !== null
+                && $sesi[$terakhir]['masuk'] !== null
+                && $this->selisihMenit($sesi[$terakhir]['masuk'], $waktu) <= self::MAKS_DURASI_SESI_MENIT) {
+                $sesi[$terakhir]['pulang'] = $waktu;
+                continue;
+            }
+            if ($terakhir !== null && $this->selisihMenit($sesi[$terakhir]['pulang'], $waktu) < self::MIN_JARAK_SCAN_MENIT) {
+                $sesi[$terakhir]['pulang'] = $waktu; 
+                continue;
+            }
+            $sesi[] = $this->sesiBaru(null, $waktu, $s['shift']);
+            $terakhir = array_key_last($sesi);
         }
 
-        // satu scan saja: masuk atau pulang? lihat mana yang lebih dekat
-        $detik = AttendanceRules::detik($pertama->format('H:i:s'));
-        $keMulai = abs($detik - AttendanceRules::detik($shift->jam_mulai));
-        $keSelesai = abs($detik - AttendanceRules::detik($shift->jam_selesai));
-
-        return $keMulai <= $keSelesai
-            ? [$pertama->format('H:i:s'), null]
-            : [null, $pertama->format('H:i:s')];
+        return $sesi;
     }
 
-    /** Shift yang jam mulainya paling dekat dengan scan pertama (dipakai bila tidak ada jadwal). */
-    private function tebakShift(Carbon $scanPertama, $semuaShift): ?ShiftKerja
+    /**
+     *
+     * @param array<int,array<string,mixed>> $scan 
+     * @return array<int,array<string,mixed>>
+     */
+    private function sesiPerHari(array $scan): array
     {
-        $detik = AttendanceRules::detik($scanPertama->format('H:i:s'));
+        $perTanggal = [];
+        foreach ($scan as $s) {
+            $perTanggal[$s['waktu']->toDateString()][] = $s;
+        }
+
+        $sesi = [];
+        foreach ($perTanggal as $scanHari) {
+            $pertama = $scanHari[0];
+            $terakhir = $scanHari[count($scanHari) - 1];
+
+            $item = $this->sesiBaru($pertama['waktu'], null, $pertama['shift']);
+            if (count($scanHari) >= 2 && $this->selisihMenit($pertama['waktu'], $terakhir['waktu']) >= self::MIN_JARAK_SCAN_MENIT) {
+                $item['pulang'] = $terakhir['waktu'];
+            } else {
+                $item['tunggal'] = true;
+            }
+            $item['ganda'] = count($scanHari) > 2;
+            $sesi[] = $item;
+        }
+
+        return $sesi;
+    }
+
+    /** @return array<string,mixed> */
+    private function sesiBaru(?Carbon $masuk, ?Carbon $pulang, string $shift): array
+    {
+        return ['masuk' => $masuk, 'pulang' => $pulang, 'shift' => $shift, 'tunggal' => false, 'ganda' => false];
+    }
+
+    /**
+     *
+     * @param array<int,array<string,mixed>> $daftar
+     * @return array{masuk:?Carbon,pulang:?Carbon,shift:string,tunggal:bool,ganda:bool}
+     */
+    private function gabungkanSesi(array $daftar): array
+    {
+        $masuk = null;
+        $pulang = null;
+        $shift = '';
+        $ganda = count($daftar) > 1;
+
+        foreach ($daftar as $s) {
+            if ($s['masuk'] !== null && ($masuk === null || $s['masuk']->lt($masuk))) {
+                $masuk = $s['masuk'];
+            }
+            if ($s['pulang'] !== null && ($pulang === null || $s['pulang']->gt($pulang))) {
+                $pulang = $s['pulang'];
+            }
+            if ($shift === '' && $s['shift'] !== '') {
+                $shift = $s['shift'];
+            }
+            $ganda = $ganda || $s['ganda'];
+        }
+
+        return [
+            'masuk' => $masuk,
+            'pulang' => $pulang,
+            'shift' => $shift,
+            'tunggal' => count($daftar) === 1 && $daftar[0]['tunggal'],
+            'ganda' => $ganda,
+        ];
+    }
+
+    private function cariJadwalUntukPulang(string $idKaryawan, Carbon $pulang, Collection $jadwal): ?JadwalShift
+    {
+        $terbaik = null;
+        $selisihTerbaik = PHP_INT_MAX;
+
+        foreach ([$pulang->copy()->subDay(), $pulang] as $hari) {
+            $j = $jadwal->get($idKaryawan . '|' . $hari->toDateString());
+            if (! $j || ! $j->shift) {
+                continue;
+            }
+            $selisih = abs($pulang->timestamp - $this->waktuSelesaiShift($j->tanggal_jadwal, $j->shift)->timestamp);
+            if ($selisih <= self::TOLERANSI_PULANG_MENIT * 60 && $selisih < $selisihTerbaik) {
+                $terbaik = $j;
+                $selisihTerbaik = $selisih;
+            }
+        }
+
+        return $terbaik ?? $jadwal->get($idKaryawan . '|' . $pulang->toDateString());
+    }
+
+    
+    private function waktuSelesaiShift(Carbon $tanggalJadwal, ShiftKerja $shift): Carbon
+    {
+        $selesai = $tanggalJadwal->copy()->startOfDay()->addSeconds(AttendanceRules::detik($shift->jam_selesai));
+        if (AttendanceRules::detik($shift->jam_selesai) <= AttendanceRules::detik($shift->jam_mulai)) {
+            $selesai->addDay();
+        }
+
+        return $selesai;
+    }
+
+    /**
+     *
+     * @return array{0:?string,1:?string} 
+     */
+    private function tentukanMasukPulang(?Carbon $scan, ShiftKerja $shift): array
+    {
+        if ($scan === null) {
+            return [null, null];
+        }
+
+        $detik = AttendanceRules::detik($scan->format('H:i:s'));
+        $keMulai = $this->jarakMelingkar($detik, AttendanceRules::detik($shift->jam_mulai));
+        $keSelesai = $this->jarakMelingkar($detik, AttendanceRules::detik($shift->jam_selesai));
+
+        return $keMulai <= $keSelesai
+            ? [$scan->format('H:i:s'), null]
+            : [null, $scan->format('H:i:s')];
+    }
+
+    
+    private function tebakShift(Carbon $waktu, Collection $semuaShift, bool $untukPulang): ?ShiftKerja
+    {
+        $detik = AttendanceRules::detik($waktu->format('H:i:s'));
 
         return $semuaShift
-            ->sortBy(fn (ShiftKerja $s) => abs($detik - AttendanceRules::detik($s->jam_mulai)))
+            ->sortBy(fn (ShiftKerja $s) => $this->jarakMelingkar(
+                $detik,
+                AttendanceRules::detik($untukPulang ? $s->jam_selesai : $s->jam_mulai)
+            ))
             ->first();
+    }
+    private function jarakMelingkar(int $a, int $b): int
+    {
+        $selisih = abs($a - $b);
+
+        return min($selisih, 86400 - $selisih);
+    }
+
+    private function selisihMenit(Carbon $a, Carbon $b): float
+    {
+        return abs($a->timestamp - $b->timestamp) / 60;
+    }
+
+    // ------------------------------------------------------------------ pencocokan karyawan
+
+    /**
+     * Peta karyawan aktif untuk pencocokan: PIN mesin (bila kolomnya ada), NIP, lalu nama.
+     *
+     * @return array{pin:array<string,Karyawan>,nip:array<string,Karyawan>,nama:array<string,Karyawan>}
+     */
+    private function petaKaryawan(): array
+    {
+        $punyaPin = Schema::hasColumn('karyawan', 'pin');
+        $peta = ['pin' => [], 'nip' => [], 'nama' => []];
+
+        foreach (Karyawan::where('status_karyawan', 'Aktif')->get() as $k) {
+            if ($punyaPin && $k->pin !== null && trim((string) $k->pin) !== '') {
+                $peta['pin'][trim((string) $k->pin)] = $k;
+            }
+            if ($k->nip !== null && $k->nip !== '') {
+                $peta['nip'][$this->normNip($k->nip)] = $k;
+            }
+            $peta['nama'][$this->normNama($k->nama_karyawan)] = $k;
+        }
+
+        return $peta;
+    }
+
+    /** @param array{kunci:string,pin:string,nama:string} $b */
+    private function cocokkanKaryawan(array $b, array $peta): ?Karyawan
+    {
+        if ($b['pin'] !== '' && isset($peta['pin'][$b['pin']])) {
+            return $peta['pin'][$b['pin']];
+        }
+        if ($b['kunci'] !== '' && isset($peta['nip'][$this->normNip($b['kunci'])])) {
+            return $peta['nip'][$this->normNip($b['kunci'])];
+        }
+        if ($b['nama'] !== '' && isset($peta['nama'][$this->normNama($b['nama'])])) {
+            return $peta['nama'][$this->normNama($b['nama'])];
+        }
+
+        return null;
     }
 
     // ------------------------------------------------------------------ pembacaan file
 
     /**
-     * @return array<int,array{kunci:string,nama:string,shift:string,waktu:Carbon}>
+     * @return array<int,array{kunci:string,pin:string,nama:string,shift:string,arah:?string,waktu:Carbon}>
      */
     private function bacaBaris(string $path): array
     {
@@ -338,15 +607,20 @@ class AbsensiImportService
                 $peta[$this->normHeader((string) $sel)] = $idx;
             }
             $nip = $this->cariKolom($peta, self::ALIAS_NIP);
+            $pin = $this->cariKolom($peta, self::ALIAS_PIN);
             $nama = $this->cariKolom($peta, self::ALIAS_NAMA);
             $waktu = $this->cariKolom($peta, self::ALIAS_WAKTU);
             $tgl = $this->cariKolom($peta, self::ALIAS_TANGGAL);
             $jam = $this->cariKolom($peta, self::ALIAS_JAM);
             $shiftKol = $this->cariKolom($peta, self::ALIAS_SHIFT);
+            $io = $this->cariKolom($peta, self::ALIAS_IO);
             $punyaWaktu = $waktu !== null || ($tgl !== null && $jam !== null);
-            if (($nip !== null || $nama !== null) && $punyaWaktu) {
+            if (($nip !== null || $pin !== null || $nama !== null) && $punyaWaktu) {
                 $barisHeader = $i;
-                $kolom = ['nip' => $nip, 'nama' => $nama, 'waktu' => $waktu, 'tgl' => $tgl, 'jam' => $jam, 'shift' => $shiftKol];
+                $kolom = [
+                    'nip' => $nip, 'pin' => $pin, 'nama' => $nama, 'waktu' => $waktu,
+                    'tgl' => $tgl, 'jam' => $jam, 'shift' => $shiftKol, 'io' => $io,
+                ];
                 break;
             }
         }
@@ -363,15 +637,45 @@ class AbsensiImportService
             if ($waktu === null) {
                 continue;
             }
+
+            $pin = $kolom['pin'] !== null ? $this->teks($row[$kolom['pin']] ?? '') : '';
+            $nip = $kolom['nip'] !== null ? $this->teks($row[$kolom['nip']] ?? '') : '';
+
             $hasil[] = [
-                'kunci' => $kolom['nip'] !== null ? $this->teks($row[$kolom['nip']] ?? '') : '',
+                'kunci' => $kolom['nip'] !== null ? $nip : $pin,
+                'pin' => $pin,
                 'nama' => $kolom['nama'] !== null ? $this->teks($row[$kolom['nama']] ?? '') : '',
                 'shift' => $kolom['shift'] !== null ? $this->teks($row[$kolom['shift']] ?? '') : '',
+                'arah' => $kolom['io'] !== null ? $this->bacaArah($row[$kolom['io']] ?? null) : null,
                 'waktu' => $waktu,
             ];
         }
 
         return $hasil;
+    }
+    private function adaKolomIo(array $baris): bool
+    {
+        foreach ($baris as $b) {
+            if ($b['arah'] !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function bacaArah(mixed $nilai): ?string
+    {
+        $teks = mb_strtolower($this->teks($nilai));
+        if ($teks === '') {
+            return null;
+        }
+
+        return match ($teks) {
+            '1', 'masuk', 'in' => 'masuk',
+            '2', 'keluar', 'pulang', 'out' => 'keluar',
+            default => 'lain', 
+        };
     }
 
     private function bacaWaktu(array $row, array $kolom): ?Carbon
@@ -386,7 +690,7 @@ class AbsensiImportService
             return null;
         }
 
-        if (is_numeric($jam) && (float) $jam < 1) { // pecahan hari dari Excel
+        if (is_numeric($jam) && (float) $jam < 1) { 
             $detik = (int) round((float) $jam * 86400);
 
             return $tanggal->copy()->startOfDay()->addSeconds($detik);
@@ -458,7 +762,6 @@ class AbsensiImportService
         return preg_replace('/\s+/', ' ', mb_strtolower(trim($nama)));
     }
 
-    /** NIP dibandingkan tanpa spasi/tanda baca dan tanpa nol di depan (Excel sering membuang nol). */
     private function normNip(string $nip): string
     {
         return ltrim(preg_replace('/[^0-9a-z]/i', '', mb_strtolower($nip)), '0');

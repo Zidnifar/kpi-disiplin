@@ -4,13 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Attendance;
 
-/**
- * Aturan absensi (murni PHP).
- *
- *  - Terlambat      : masuk lewat jam_mulai + toleransi (toleransi 0 = lewat jam mulai shift).
- *  - Pulang awal    : pulang pada/ sebelum (jam_selesai - batas_pulang_awal), mis. 1 jam lebih awal.
- *  - Cuti, izin resmi, sakit dengan SKD tidak mengurangi poin.
- */
 final class AttendanceRules
 {
     public const HADIR = 'Hadir';
@@ -25,7 +18,7 @@ final class AttendanceRules
     public const SAKIT_TANPA_SKD = 'Sakit Tanpa SKD';
     public const IZIN_TANPA_PROSEDUR = 'Izin Tanpa Prosedur';
 
-    /** Mengubah "H:i" atau "H:i:s" menjadi detik sejak tengah malam. */
+    private const SEHARI = 86400;\
     public static function detik(string $waktu): int
     {
         $bagian = explode(':', $waktu);
@@ -48,16 +41,27 @@ final class AttendanceRules
         $terlambat = false;
         $pulangAwal = false;
 
+        $mulai = self::detik($jamMulai);
+        $selesai = self::detik($jamSelesai);
+        $lintasHari = $selesai <= $mulai;
+
         if ($masuk === null) {
             $masalah[] = 'Jam masuk kosong';
         } else {
-            $terlambat = self::detik($masuk) > self::detik($jamMulai) + $toleransiMenit * 60;
+            $terlambat = self::detik($masuk) > $mulai + $toleransiMenit * 60;
         }
 
         if ($pulang === null) {
             $masalah[] = 'Jam pulang kosong';
         } else {
-            $pulangAwal = self::detik($pulang) <= self::detik($jamSelesai) - $batasPulangAwalMenit * 60;
+            $detikPulang = self::detik($pulang);
+            if ($lintasHari) {
+                $selesai += self::SEHARI;
+                if ($detikPulang < $mulai) {
+                    $detikPulang += self::SEHARI; 
+                }
+            }
+            $pulangAwal = $detikPulang <= $selesai - $batasPulangAwalMenit * 60;
         }
 
         if ($masalah !== []) {
@@ -81,10 +85,6 @@ final class AttendanceRules
     }
 
     /**
-     * Pelanggaran (kode indikator => jumlah kejadian) untuk status akhir kehadiran.
-     * Status "Perlu Dicek" belum menghasilkan pelanggaran sebelum dikonfirmasi.
-     * Terlambat dan pulang awal pada hari yang sama dihitung dua kali (asumsi: perlu dikonfirmasi ke HR).
-     *
      * @return array<string,int>
      */
     public static function pelanggaranDariStatus(string $status): array
@@ -98,14 +98,10 @@ final class AttendanceRules
             default => [],
         };
     }
-
-    /** Status yang tidak dihitung sebagai pelanggaran. */
     public static function statusTidakDihitung(): array
     {
         return [self::CUTI, self::IZIN_RESMI, self::SAKIT_SKD];
     }
-
-    /** Status yang boleh ditetapkan admin saat memperbaiki data (tanpa "Perlu Dicek"). */
     public static function statusPilihan(): array
     {
         return [
@@ -122,10 +118,6 @@ final class AttendanceRules
         ];
     }
 
-    /**
-     * Pengelompokan status untuk rekap: hadir | terlambat | izin | alpa | cek.
-     * Pulang awal dihitung hadir; terlambat + pulang awal dihitung terlambat.
-     */
     public static function kelompok(string $status): string
     {
         return match ($status) {
