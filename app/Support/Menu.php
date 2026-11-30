@@ -7,12 +7,9 @@ use Illuminate\Support\Facades\Route;
 
 final class Menu
 {
-    /**
-     * Menu sidebar untuk pengguna. Setiap item diberi 'url' (null bila rutenya belum ada) dan 'aktif'.
-     * Item dengan 'anak' adalah dropdown: 'aktif' dan 'buka' bernilai true bila salah satu anaknya aktif.
-     *
-     * @return array<int,array{judul:string,item:array<int,array<string,mixed>>}>
-     */
+
+
+    /** @return array<int,array{item:array<int,array<string,mixed>>}> */
     public static function untuk(Pengguna $pengguna): array
     {
         $hasil = [];
@@ -45,7 +42,7 @@ final class Menu
         return ['anak' => $anak, 'url' => null, 'aktif' => $aktif, 'buka' => $aktif] + $m;
     }
 
-    /** Apakah halaman yang sedang dibuka cocok dengan rute/pola menu ini. */
+   
     private static function cocok(array $m): bool
     {
         $pola = (array) ($m['pola'] ?? []);
