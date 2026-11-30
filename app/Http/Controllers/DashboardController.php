@@ -366,7 +366,17 @@ class DashboardController extends Controller
     {
         $saya = $pengguna->karyawan;
         if (! $saya) {
-            return ['kartu' => [], 'tugas' => [], 'bagian' => null, 'extra' => []];
+            return [
+                'kartu' => [],
+                'tugas' => [],
+                'bagian' => null,
+                'extra' => [
+                    'periode' => null,
+                    'ringkasan' => null,
+                    'lembur_realisasi' => collect(),
+                    'lembur_draf' => collect(),
+                ],
+            ];
         }
 
         $periode = $this->periodeTerbaru();
@@ -384,9 +394,19 @@ class DashboardController extends Controller
         $perluPerbaikan = RencanaLembur::where('id_dept', $dept)->whereIn('status_rencana', [RencanaLembur::DRAF, RencanaLembur::DIKEMBALIKAN])->count();
         $konfirmasi = $this->jumlahBelumKonfirmasi($saya);
 
+        $lemburRealisasi = RencanaLembur::where('id_dept', $dept)
+            ->where('status_rencana', RencanaLembur::DISETUJUI)
+            ->orderByDesc('tanggal_lembur')
+            ->get();
+
+        $lemburDraf = RencanaLembur::where('id_dept', $dept)
+            ->whereIn('status_rencana', [RencanaLembur::DRAF, RencanaLembur::DIKEMBALIKAN])
+            ->orderByDesc('tanggal_lembur')
+            ->get();
+
         return [
             'kartu' => [
-                ['label' => 'Karyawan Unit', 'nilai' => Karyawan::where('id_dept', $dept)->where('status_karyawan', 'Aktif')->count(), 'ikon' => 'users'],
+                ['label' => 'Total Karyawan Unit', 'nilai' => Karyawan::where('id_dept', $dept)->where('status_karyawan', 'Aktif')->count(), 'ikon' => 'users'],
                 ['label' => 'Hadir Hari Ini', 'nilai' => Absensi::where('tanggal_absen', today()->toDateString())->whereNotNull('jam_masuk')->whereHas('karyawan', fn ($q) => $q->where('id_dept', $dept))->count(), 'ikon' => 'checkc'],
                 ['label' => 'KPI Belum Diperiksa', 'nilai' => $belumPeriksa, 'ikon' => 'chart'],
                 ['label' => 'Lembur Dalam Proses', 'nilai' => $proses, 'ikon' => 'clock'],
@@ -401,6 +421,8 @@ class DashboardController extends Controller
             'extra' => [
                 'periode' => $periode,
                 'ringkasan' => $periode ? $laporan->ringkasanPeriode($periode->id_periode, $dept) : null,
+                'lembur_realisasi' => $lemburRealisasi,
+                'lembur_draf' => $lemburDraf,
             ],
         ];
     }

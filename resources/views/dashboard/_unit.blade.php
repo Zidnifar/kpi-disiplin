@@ -6,215 +6,189 @@
 @section('isi')
 @php
     $daftarKartu = collect($kartu ?? []);
-    $daftarTugas = collect(array_filter($tugas ?? [], fn ($t) => ($t['jumlah'] ?? 0) > 0));
-    $periodeKpi  = $extra['periode'] ?? null;
-    $ringkasanUnit = $extra['ringkasan'] ?? null;
+    $periodeKpi = $extra['periode'] ?? null;
+    $ringkasanUnit = is_array($extra['ringkasan'] ?? null) ? $extra['ringkasan'] : [];
+    $sebaran = is_array($ringkasanUnit['sebaran'] ?? null) ? $ringkasanUnit['sebaran'] : [];
+    $rataUnit = $ringkasanUnit['rata'] ?? null;
+    $lemburRealisasi = collect($extra['lembur_realisasi'] ?? []);
+    $lemburDraf = collect($extra['lembur_draf'] ?? []);
+
+    $jmlBelumPeriksa = 0;
+    $jmlRealisasi = 0;
+    $jmlDraf = 0;
+    $jmlKonfirmasi = 0;
+
+    foreach ($tugas ?? [] as $t) {
+        $teks = strtolower((string) ($t['teks'] ?? ''));
+        $jml = (int) ($t['jumlah'] ?? 0);
+        if (str_contains($teks, 'pemeriksaan')) {
+            $jmlBelumPeriksa = $jml;
+        } elseif (str_contains($teks, 'realisasi')) {
+            $jmlRealisasi = $jml;
+        } elseif (str_contains($teks, 'draf') || str_contains($teks, 'dikembalikan')) {
+            $jmlDraf = $jml;
+        } elseif (str_contains($teks, 'konfirmasi')) {
+            $jmlKonfirmasi = $jml;
+        }
+    }
+
+    $lemburPertama = $lemburDraf->first();
+    $labelPeriodeSingkat = $periodeKpi?->nama_periode ?? 'Periode Aktif';
+
+    $barisTindakan = [
+        [
+            'tugas' => 'Periksa hasil KPI',
+            'keterangan' => $jmlBelumPeriksa . ' karyawan · ' . $labelPeriodeSingkat,
+            'tombol' => 'Periksa',
+            'kelas' => 'tombol-utama',
+            'url' => \Illuminate\Support\Facades\Route::has('unit.kpi.pemeriksaan') ? route('unit.kpi.pemeriksaan') : '#',
+        ],
+        [
+            'tugas' => 'Isi realisasi lembur',
+            'keterangan' => $jmlRealisasi . ' pengajuan belum diisi',
+            'tombol' => 'Isi',
+            'kelas' => 'tombol-utama',
+            'url' => \Illuminate\Support\Facades\Route::has('unit.realisasi.index') ? route('unit.realisasi.index') : '#',
+        ],
+        [
+            'tugas' => 'Ajukan rencana lembur',
+            'keterangan' => ($lemburPertama?->no_pengajuan ?? 'Rencana lembur') . ' masih draf',
+            'tombol' => 'Ajukan',
+            'kelas' => 'tombol-utama',
+            'url' => \Illuminate\Support\Facades\Route::has('unit.lembur.index') ? route('unit.lembur.index') : '#',
+        ],
+        [
+            'tugas' => 'Konfirmasi kehadiran saya',
+            'keterangan' => $jmlKonfirmasi . ' data belum dikonfirmasi',
+            'tombol' => 'Buka',
+            'kelas' => 'tombol-sekunder',
+            'url' => \Illuminate\Support\Facades\Route::has('saya.konfirmasi') ? route('saya.konfirmasi') : '#',
+        ],
+    ];
+
+    $kategoriKpi = [
+        ['label' => 'Sangat Baik', 'warna' => 'is-hijau', 'jumlah' => (int) ($sebaran['Sangat Baik'] ?? 0)],
+        ['label' => 'Baik', 'warna' => 'is-biru', 'jumlah' => (int) ($sebaran['Baik'] ?? 0)],
+        ['label' => 'Cukup', 'warna' => 'is-oranye', 'jumlah' => (int) ($sebaran['Cukup'] ?? 0)],
+        ['label' => 'Kurang', 'warna' => 'is-merah', 'jumlah' => (int) ($sebaran['Kurang'] ?? 0)],
+    ];
+
+    $totalKategori = max(1, collect($kategoriKpi)->sum('jumlah'));
 @endphp
 
 <div class="ku-dash">
     <section class="ku-stats-grid">
         @foreach ($daftarKartu as $item)
-            <div class="ku-card ku-stat-card">
+            <div class="kartu stat ku-stat-card">
                 <div>
-                    <div class="ku-stat-num">{{ $item['nilai'] ?? 0 }}</div>
-                    <div class="ku-stat-lbl">{{ $item['label'] ?? '-' }}</div>
+                    <div class="stat-angka ku-stat-angka">{{ $item['nilai'] ?? 0 }}</div>
+                    <div class="stat-label ku-stat-label">{{ $item['label'] ?? '-' }}</div>
                 </div>
-                <div class="ku-stat-icon">
+                <div class="stat-ikon">
                     @switch($item['ikon'] ?? '')
                         @case('users')
-                            <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                             @break
                         @case('checkc')
-                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
                             @break
                         @case('chart')
-                            <svg viewBox="0 0 24 24"><path d="M4 20V14"/><path d="M12 20V9"/><path d="M20 20V4"/></svg>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
                             @break
                         @default
-                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
                     @endswitch
                 </div>
             </div>
         @endforeach
     </section>
 
-    <section class="ku-main-grid">
-        <div class="ku-card ku-panel">
-            <h2 class="ku-panel-title">Perlu ditindaklanjuti</h2>
-            @if ($daftarTugas->isNotEmpty())
-                <div class="ku-task-list">
-                    @foreach ($daftarTugas as $t)
-                        <a href="{{ $t['url'] ?? '#' }}" class="ku-task-item">
-                            <div class="ku-task-left">
-                                <span class="ku-task-badge">{{ $t['jumlah'] }}</span>
-                                <span class="ku-task-text">{{ $t['teks'] }}</span>
-                            </div>
-                            <span class="ku-task-link">Buka →</span>
-                        </a>
-                    @endforeach
-                </div>
-            @else
-                <div class="ku-empty">Tidak ada tugas yang perlu ditindaklanjuti saat ini.</div>
-            @endif
-        </div>
-
-        <div class="ku-card ku-panel">
-            <h2 class="ku-panel-title">Ringkasan Unit</h2>
-            <div class="ku-info-rows">
-                <div class="ku-info-row">
-                    <span>Unit</span>
-                    <strong>{{ $pengguna->karyawan->departemen->nama_dept ?? '—' }}</strong>
-                </div>
-                <div class="ku-info-row">
-                    <span>Periode Penilaian</span>
-                    <strong>{{ $periodeKpi->nama_periode ?? 'Belum ada periode' }}</strong>
-                </div>
-                @if (is_array($ringkasanUnit) && isset($ringkasanUnit['rata']))
-                    <div class="ku-info-row">
-                        <span>Rata-rata KPI Unit</span>
-                        <strong>{{ \App\Support\Format::nilai($ringkasanUnit['rata']) }}</strong>
-                    </div>
-                @endif
+    <section class="ku-mid-grid">
+        <div class="kartu ku-panel">
+            <div class="kartu-kepala">
+                <h2>Perlu Tindakan</h2>
             </div>
 
-            <div class="ku-actions">
-                @if (\Illuminate\Support\Facades\Route::has('unit.lembur.index'))
-                    <a href="{{ route('unit.lembur.index') }}" class="ku-btn-oren">Rencana Lembur</a>
-                @endif
-                @if (\Illuminate\Support\Facades\Route::has('unit.realisasi.index'))
-                    <a href="{{ route('unit.realisasi.index') }}" class="ku-btn-sekunder">Realisasi Lembur</a>
-                @endif
-                @if (\Illuminate\Support\Facades\Route::has('unit.kpi.pemeriksaan'))
-                    <a href="{{ route('unit.kpi.pemeriksaan') }}" class="ku-btn-sekunder">Pemeriksaan KPI</a>
-                @endif
+            <div class="tabel-bungkus ku-tabel-border">
+                <table class="tabel ku-tabel">
+                    <thead>
+                        <tr>
+                            <th>Tugas</th>
+                            <th>Keterangan</th>
+                            <th class="kanan">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($barisTindakan as $row)
+                            <tr>
+                                <td><strong>{{ $row['tugas'] }}</strong></td>
+                                <td>{{ $row['keterangan'] }}</td>
+                                <td class="kanan">
+                                    <a href="{{ $row['url'] }}" class="tombol tombol-kecil {{ $row['kelas'] }}">{{ $row['tombol'] }}</a>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="kartu ku-panel">
+            <div class="ku-panel-head-col">
+                <h2>Kategori KPI Unit</h2>
+                <span class="redup">{{ $periodeKpi->nama_periode ?? 'Periode Aktif' }}</span>
+            </div>
+
+            <div class="ku-cat-list">
+                @foreach ($kategoriKpi as $kat)
+                    @php
+                        $persen = $kat['jumlah'] > 0 ? min(100, max(8, round(($kat['jumlah'] / $totalKategori) * 100))) : 0;
+                    @endphp
+                    <div class="ku-cat-row">
+                        <span class="ku-cat-name">{{ $kat['label'] }}</span>
+                        <div class="ku-cat-track">
+                            <div class="ku-cat-fill {{ $kat['warna'] }}" style="width: {{ $persen }}%;"></div>
+                        </div>
+                        <span class="ku-cat-count">{{ $kat['jumlah'] }} org</span>
+                    </div>
+                @endforeach
+            </div>
+
+            <div class="ku-cat-avg">
+                Rata-rata unit: <strong>{{ $rataUnit !== null ? \App\Support\Format::nilai($rataUnit) : '—' }}</strong>
             </div>
         </div>
     </section>
-</div>
 
-<style>
-.ku-dash {
-    width: 100%;
-    padding: 0 8px 28px;
-    color: #101828;
-    font-family: 'Segoe UI', Inter, Arial, sans-serif;
-}
-.ku-dash * { box-sizing: border-box; }
-.ku-card {
-    background: #fff;
-    border: 1px solid #d0d5dd;
-    border-radius: 18px;
-}
-.ku-stats-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 18px;
-    margin-bottom: 20px;
-}
-.ku-stat-card {
-    min-height: 98px;
-    padding: 18px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-}
-.ku-stat-num {
-    font-size: clamp(24px, 2.2vw, 32px);
-    font-weight: 700;
-    line-height: 1.15;
-    margin-bottom: 6px;
-}
-.ku-stat-lbl { font-size: 13px; color: #475467; }
-.ku-stat-icon {
-    width: 46px;
-    height: 46px;
-    border-radius: 12px;
-    background: #eef2f6;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-.ku-stat-icon svg {
-    width: 21px;
-    height: 21px;
-    stroke: #101828;
-    stroke-width: 1.8;
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-.ku-main-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
-}
-.ku-panel { padding: 22px 24px; }
-.ku-panel-title {
-    margin: 0 0 16px;
-    font-size: 18px;
-    font-weight: 700;
-}
-.ku-task-list { display: flex; flex-direction: column; gap: 10px; }
-.ku-task-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 16px;
-    border: 1px solid #e4e7ec;
-    border-radius: 12px;
-    text-decoration: none;
-    color: #101828;
-}
-.ku-task-item:hover { border-color: #ff941c; background: #fffaf5; }
-.ku-task-left { display: flex; align-items: center; gap: 12px; }
-.ku-task-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 28px;
-    height: 28px;
-    padding: 0 8px;
-    border-radius: 8px;
-    background: #ffedd5;
-    color: #c2410c;
-    font-size: 13px;
-    font-weight: 700;
-}
-.ku-task-text { font-size: 13.5px; font-weight: 500; }
-.ku-task-link { font-size: 13px; font-weight: 600; color: #ff941c; white-space: nowrap; }
-.ku-info-rows { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
-.ku-info-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid #f2f4f7;
-    font-size: 13.5px;
-}
-.ku-info-row span { color: #667085; }
-.ku-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.ku-btn-oren, .ku-btn-sekunder {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 38px;
-    padding: 0 16px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: none;
-}
-.ku-btn-oren { background: #ff941c; color: #fff; }
-.ku-btn-oren:hover { background: #e8850f; }
-.ku-btn-sekunder { border: 1px solid #d0d5dd; background: #fff; color: #101828; }
-.ku-btn-sekunder:hover { background: #f8fafc; }
-.ku-empty { font-size: 13.5px; color: #667085; padding: 8px 0; }
-@media (max-width: 1100px) { .ku-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 768px) { .ku-main-grid { grid-template-columns: 1fr; } }
-@media (max-width: 560px) { .ku-stats-grid { grid-template-columns: 1fr; } }
-</style>
-@endsection
+    <section class="ku-bottom-grid">
+        <a href="{{ \Illuminate\Support\Facades\Route::has('unit.lembur.create') ? route('unit.lembur.create') : (\Illuminate\Support\Facades\Route::has('unit.lembur.index') ? route('unit.lembur.index') : '#') }}" class="kartu ku-shortcut">
+            <div class="stat-ikon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </div>
+            <div>
+                <div class="ku-shortcut-title">Ajukan Rencana Lembur</div>
+                <div class="ku-shortcut-sub">Buat pengajuan baru</div>
+            </div>
+        </a>
+
+        <a href="{{ \Illuminate\Support\Facades\Route::has('unit.realisasi.index') ? route('unit.realisasi.index') : '#' }}" class="kartu ku-shortcut">
+            <div class="stat-ikon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </div>
+            <div>
+                <div class="ku-shortcut-title">Isi Realisasi Lembur</div>
+                <div class="ku-shortcut-sub">{{ $jmlRealisasi }} menunggu diisi</div>
+            </div>
+        </a>
+
+        <a href="{{ \Illuminate\Support\Facades\Route::has('laporan.kpi') ? route('laporan.kpi') : (\Illuminate\Support\Facades\Route::has('unit.kpi.pemeriksaan') ? route('unit.kpi.pemeriksaan') : '#') }}" class="kartu ku-shortcut">
+            <div class="stat-ikon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            </div>
+            <div>
+                <div class="ku-shortcut-title">Cetak Laporan KPI</div>
+                <div class="ku-shortcut-sub">Triwulan / Semester</div>
+            </div>
+        </a>
+    </section>
+</div>
