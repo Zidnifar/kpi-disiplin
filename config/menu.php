@@ -18,6 +18,7 @@ $saya = [
     ['label' => 'Riwayat KPI Saya', 'ikon' => 'file', 'rute' => 'saya.kpi.riwayat'],
 ];
 
+$grupSaya = ['item' => $saya];
 
 return [
     'admin' => [[
@@ -48,13 +49,13 @@ return [
             ['label' => 'Data Karyawan', 'ikon' => 'users', 'rute' => 'unit.karyawan.index', 'pola' => 'unit.karyawan.*'],
             ['label' => 'Rekap Kehadiran Unit', 'ikon' => 'calendar', 'rute' => 'unit.kehadiran'],
             ['label' => 'KPI', 'ikon' => 'chart', 'anak' => [
-                    ['label' => 'Pemeriksaan KPI', 'ikon' => 'clipboard', 'rute' => 'unit.kpi.pemeriksaan', 'pola' => 'unit.kpi.pemeriksaan.*'],
-                    ['label' => 'Nilai KPI', 'rute' => 'unit.kpi.nilai', 'pola' => 'unit.kpi.nilai*'],
-                ]],
-                ['label' => 'Lembur', 'ikon' => 'clock', 'anak' => [
-                    ['label' => 'Rencana Lembur', 'rute' => 'unit.lembur.index', 'pola' => 'unit.lembur.*'],
-                    ['label' => 'Realisasi Lembur', 'rute' => 'unit.realisasi.index', 'pola' => 'unit.realisasi.*'],
-                ]],
+                ['label' => 'Pemeriksaan KPI', 'ikon' => 'clipboard', 'rute' => 'unit.kpi.pemeriksaan', 'pola' => 'unit.kpi.pemeriksaan.*'],
+                ['label' => 'Nilai KPI', 'rute' => 'unit.kpi.nilai', 'pola' => 'unit.kpi.nilai*'],
+            ]],
+            ['label' => 'Lembur', 'ikon' => 'clock', 'anak' => [
+                ['label' => 'Rencana Lembur', 'rute' => 'unit.lembur.index', 'pola' => 'unit.lembur.*'],
+                ['label' => 'Realisasi Lembur', 'rute' => 'unit.realisasi.index', 'pola' => 'unit.realisasi.*'],
+            ]],
             ],
         ],
         $grupSaya,
