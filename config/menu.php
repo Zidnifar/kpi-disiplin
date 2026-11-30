@@ -18,11 +18,9 @@ $saya = [
     ['label' => 'Riwayat KPI Saya', 'ikon' => 'file', 'rute' => 'saya.kpi.riwayat'],
 ];
 
-$grupSaya = ['judul' => 'MENU KARYAWAN', 'item' => $saya];
 
 return [
     'admin' => [[
-        'judul' => 'MENU ADMIN',
         'item' => [
             $dashboard,
             ['label' => 'Pengguna', 'ikon' => 'users', 'rute' => 'admin.pengguna.index', 'pola' => 'admin.pengguna.*'],
@@ -42,16 +40,14 @@ return [
         ],
     ]],
 
-    'karyawan' => [['judul' => 'MENU KARYAWAN', 'item' => array_merge([$dashboard], $karyawan)]],
+    'karyawan' => [['item' => array_merge([$dashboard], $karyawan)]],
 
     'kepala_unit' => [
-        [
-            'judul' => 'MENU KEPALA UNIT',
-            'item' => [
-                $dashboard,
-                ['label' => 'Data Karyawan', 'ikon' => 'users', 'rute' => 'unit.karyawan.index', 'pola' => 'unit.karyawan.*'],
-                ['label' => 'Rekap Kehadiran Unit', 'ikon' => 'calendar', 'rute' => 'unit.kehadiran'],
-                ['label' => 'KPI', 'ikon' => 'chart', 'anak' => [
+        ['item' => [
+            $dashboard,
+            ['label' => 'Data Karyawan', 'ikon' => 'users', 'rute' => 'unit.karyawan.index', 'pola' => 'unit.karyawan.*'],
+            ['label' => 'Rekap Kehadiran Unit', 'ikon' => 'calendar', 'rute' => 'unit.kehadiran'],
+            ['label' => 'KPI', 'ikon' => 'chart', 'anak' => [
                     ['label' => 'Pemeriksaan KPI', 'ikon' => 'clipboard', 'rute' => 'unit.kpi.pemeriksaan', 'pola' => 'unit.kpi.pemeriksaan.*'],
                     ['label' => 'Nilai KPI', 'rute' => 'unit.kpi.nilai', 'pola' => 'unit.kpi.nilai*'],
                 ]],
@@ -65,7 +61,7 @@ return [
     ],
 
     'kepala_produksi' => [
-        ['judul' => 'MENU KEPALA PRODUKSI', 'item' => [
+        ['item' => [
             $dashboard,
             ['label' => 'Pemeriksaan Lembur', 'ikon' => 'clipboard', 'rute' => 'lembur.periksa.index', 'pola' => 'lembur.periksa.*'],
         ]],
@@ -73,7 +69,7 @@ return [
     ],
 
     'operasional_manager' => [
-        ['judul' => 'MENU OPR. MANAGER', 'item' => [
+        ['item' => [
             $dashboard,
             ['label' => 'Info Rencana Lembur', 'ikon' => 'clock', 'rute' => 'lembur.ketahui.index', 'pola' => 'lembur.ketahui.*'],
         ]],
@@ -81,7 +77,7 @@ return [
     ],
 
     'general_manager' => [
-        ['judul' => 'MENU GENERAL MANAGER', 'item' => [
+        ['item' => [
             $dashboard,
             ['label' => 'Persetujuan Lembur', 'ikon' => 'checkc', 'rute' => 'lembur.putuskan.index', 'pola' => 'lembur.putuskan.*'],
         ]],
