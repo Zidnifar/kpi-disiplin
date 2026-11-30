@@ -9,7 +9,27 @@ class DepartemenSeeder extends Seeder
 {
     public function run(): void
     {
-        foreach (['Operation', 'Formalin', 'Resin', 'Laboratorium', 'Marketing', 'Administrasi'] as $nama) {
+        $daftarDepartemen = [
+            'Admin',
+            'Corporate Secretary',
+            'Engineering & Utility',
+            'Finance Accounting & Tax',
+            'GA',
+            'Glue Powder',
+            'Head of Factory',
+            'HR & Legal',
+            'Laboratorium',
+            'Logistik',
+            'Procurement',
+            'Produksi Formalin',
+            'Produksi Resin',
+            'R&D',
+            'Shipping & Delivery',
+            'Thermal Oil Heater',
+            'WTRO',
+        ];
+
+        foreach ($daftarDepartemen as $nama) {
             Departemen::firstOrCreate(['nama_dept' => $nama]);
         }
     }
