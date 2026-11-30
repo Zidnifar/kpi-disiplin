@@ -18,7 +18,7 @@ final class AttendanceRules
     public const SAKIT_TANPA_SKD = 'Sakit Tanpa SKD';
     public const IZIN_TANPA_PROSEDUR = 'Izin Tanpa Prosedur';
 
-    private const SEHARI = 86400;\
+    private const SEHARI = 86400;
     public static function detik(string $waktu): int
     {
         $bagian = explode(':', $waktu);
