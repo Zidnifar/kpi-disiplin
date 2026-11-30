@@ -61,7 +61,15 @@
 
     <div class="main">
         <header class="topbar">
-            <h1>@yield('judul', 'Dashboard')</h1>
+            <div class="topbar-kiri" style="display: flex; align-items: center; gap: 12px;">
+                <button type="button" class="ikon-tombol" data-sidebar-toggle aria-label="Sembunyikan atau tampilkan sidebar" title="Sembunyikan / Tampilkan Sidebar">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="9" y1="3" x2="9" y2="21"></line>
+                    </svg>
+                </button>
+                <h1>@yield('judul', 'Dashboard')</h1>
+            </div>
             <div class="topbar-kanan">
                 <button type="button" class="ikon-tombol" aria-label="Notifikasi"><x-icon nama="bell" :ukuran="22" /></button>
 
@@ -106,6 +114,27 @@
     </div>
 </div>
 <script src="{{ asset('js/kpi.js') }}"></script>
+<script>
+(function () {
+    const kunci = 'kpi_sidebar_mini';
+    const appEl = document.querySelector('.app');
+    const tombol = document.querySelector('[data-sidebar-toggle]');
+    if (!appEl || !tombol) return;
+
+    const setMini = (aktif) => {
+        appEl.classList.toggle('sidebar-mini', aktif);
+        tombol.setAttribute('aria-pressed', aktif ? 'true' : 'false');
+    };
+
+    setMini(localStorage.getItem(kunci) === '1');
+
+    tombol.addEventListener('click', () => {
+        const next = !appEl.classList.contains('sidebar-mini');
+        setMini(next);
+        localStorage.setItem(kunci, next ? '1' : '0');
+    });
+})();
+</script>
 @stack('skrip')
 </body>
 </html>
