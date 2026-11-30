@@ -36,7 +36,6 @@ return [
             ['label' => 'Penilaian KPI', 'ikon' => 'checkc', 'rute' => 'admin.kpi.penilaian.index', 'pola' => 'admin.kpi.penilaian.*'],
             ['label' => 'Hasil KPI', 'ikon' => 'award', 'rute' => 'admin.kpi.hasil.index', 'pola' => 'admin.kpi.hasil.*'],
             ['label' => 'Pengaturan KPI', 'ikon' => 'sliders', 'anak' => [
-                // halaman Indikator KPI belum dibuat: item tampil redup sampai rute ini ada
                 ['label' => 'Indikator KPI', 'rute' => 'admin.kpi.indikator.index', 'pola' => 'admin.kpi.indikator.*'],
                 ['label' => 'Periode KPI', 'rute' => 'admin.kpi.periode.index', 'pola' => 'admin.kpi.periode.*'],
             ]],

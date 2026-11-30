@@ -34,15 +34,15 @@ class DashboardController extends Controller
         }
 
         if ($pengguna->role === Pengguna::ROLE_OPERASIONAL_MANAGER) {
-            return view('dashboard.operasional-manager', $this->dataOperasionalManager($pengguna) + ['pengguna' => $pengguna]);
+            return view('dashboard.operasional', $this->dataOperasionalManager($pengguna) + ['pengguna' => $pengguna]);
         }
 
         if ($pengguna->role === Pengguna::ROLE_KEPALA_PRODUKSI) {
-            return view('dashboard.kepala-produksi', $this->dataKepalaProduksi($pengguna) + ['pengguna' => $pengguna]);
+            return view('dashboard.produksi', $this->dataKepalaProduksi($pengguna) + ['pengguna' => $pengguna]);
         }
 
         if ($pengguna->role === Pengguna::ROLE_KEPALA_UNIT) {
-            return view('dashboard.kepala-unit', $this->kepalaUnit($pengguna, $laporan) + ['pengguna' => $pengguna]);
+            return view('dashboard.unit', $this->kepalaUnit($pengguna, $laporan) + ['pengguna' => $pengguna]);
         }
 
         if ($pengguna->role === Pengguna::ROLE_KARYAWAN) {
