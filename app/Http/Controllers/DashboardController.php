@@ -30,26 +30,26 @@ class DashboardController extends Controller
         }
 
         if ($pengguna->role === Pengguna::ROLE_GENERAL_MANAGER) {
-            return view('dashboard.gm', $this->dataGm($pengguna) + ['pengguna' => $pengguna]);
+            return view('dashboard._gm', $this->dataGm($pengguna) + ['pengguna' => $pengguna]);
         }
 
         if ($pengguna->role === Pengguna::ROLE_OPERASIONAL_MANAGER) {
-            return view('dashboard.operasional', $this->dataOperasionalManager($pengguna) + ['pengguna' => $pengguna]);
+            return view('dashboard._operasional', $this->dataOperasionalManager($pengguna) + ['pengguna' => $pengguna]);
         }
 
         if ($pengguna->role === Pengguna::ROLE_KEPALA_PRODUKSI) {
-            return view('dashboard.produksi', $this->dataKepalaProduksi($pengguna) + ['pengguna' => $pengguna]);
+            return view('dashboard._produksi', $this->dataKepalaProduksi($pengguna) + ['pengguna' => $pengguna]);
         }
 
         if ($pengguna->role === Pengguna::ROLE_KEPALA_UNIT) {
-            return view('dashboard.unit', $this->kepalaUnit($pengguna, $laporan) + ['pengguna' => $pengguna]);
+            return view('dashboard._unit', $this->kepalaUnit($pengguna, $laporan) + ['pengguna' => $pengguna]);
         }
 
         if ($pengguna->role === Pengguna::ROLE_KARYAWAN) {
-            return view('dashboard.karyawan', $this->karyawan($pengguna) + ['pengguna' => $pengguna]);
+            return view('dashboard._karyawan', $this->karyawan($pengguna) + ['pengguna' => $pengguna]);
         }
 
-        return view('dashboard.karyawan', $this->karyawan($pengguna) + ['pengguna' => $pengguna]);
+        return view('dashboard._karyawan', $this->karyawan($pengguna) + ['pengguna' => $pengguna]);
     }
 
     /** @return array<string,mixed> */
