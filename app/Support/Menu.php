@@ -22,7 +22,7 @@ final class Menu
             foreach ($grup['item'] as $m) {
                 $item[] = isset($m['anak']) ? self::induk($m) : self::tunggal($m);
             }
-            $hasil[] = ['judul' => $grup['judul'], 'item' => $item];
+            $hasil[] = ['item' => $item];
         }
 
         return $hasil;
