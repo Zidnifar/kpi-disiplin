@@ -74,7 +74,6 @@ class KaryawanController extends Controller
         $data = $request->validate($this->aturan($karyawan), $this->pesan());
         $karyawan->update($data);
 
-        // karyawan nonaktif tidak boleh masuk ke sistem
         if (isset($data['status_karyawan']) && $data['status_karyawan'] !== 'Aktif') {
             if ($karyawan->pengguna) {
                 $karyawan->pengguna()->update(['status_akun' => 'Nonaktif']);
@@ -84,6 +83,7 @@ class KaryawanController extends Controller
         return redirect()->route('admin.karyawan.index')->with('sukses', 'Data karyawan berhasil diperbarui.');
     }
 
+    /** Menghapus data karyawan */
     public function destroy(Request $request, Karyawan $karyawan): RedirectResponse
     {
         $id = $karyawan->id_karyawan;
@@ -122,6 +122,7 @@ class KaryawanController extends Controller
                 $karyawan->delete();
             });
         } catch (QueryException $e) {
+            report($e);
 
             return redirect()->route('admin.karyawan.index')
                 ->with('galat', 'Data karyawan gagal dihapus karena masih terikat dengan data lain.');
@@ -130,7 +131,6 @@ class KaryawanController extends Controller
         return redirect()->route('admin.karyawan.index')->with('sukses', 'Data karyawan berhasil dihapus.');
     }
 
-    /** @return array<string,mixed> */
     private function dataForm(?Karyawan $karyawan): array
     {
         $jabatan = Karyawan::query()->distinct()->pluck('jabatan')->merge(self::JABATAN_UMUM)->unique()->sort()->values();
@@ -142,7 +142,6 @@ class KaryawanController extends Controller
         ];
     }
 
-    /** @return array<string,mixed> */
     private function aturan(?Karyawan $karyawan): array
     {
         $unikNip = Rule::unique('karyawan', 'nip');
@@ -168,7 +167,6 @@ class KaryawanController extends Controller
         ];
     }
 
-    /** @return array<string,string> */
     private function pesan(): array
     {
         return [

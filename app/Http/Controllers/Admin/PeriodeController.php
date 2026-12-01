@@ -66,7 +66,7 @@ class PeriodeController extends Controller
         return redirect()->route('admin.kpi.periode.index')->with('sukses', "Periode Triwulan {$tw} {$tahun} berhasil dibuat.");
     }
 
-    /** Form ubah periode (memakai view yang sama dengan form tambah). */
+    /** Form ubah periode */
     public function edit(PeriodePenilaian $periode)
     {
         if ($this->terkunci($periode)) {
@@ -77,7 +77,7 @@ class PeriodeController extends Controller
         return view('admin.kpi.periode.form', ['periode' => $periode]);
     }
 
-    /** Simpan perubahan periode. */
+    /** Simpan periode */
     public function update(Request $request, PeriodePenilaian $periode): RedirectResponse
     {
         if ($this->terkunci($periode)) {
@@ -111,7 +111,7 @@ class PeriodeController extends Controller
         return redirect()->route('admin.kpi.periode.index')->with('sukses', "Periode Triwulan {$tw} {$tahun} berhasil diperbarui.");
     }
 
-    /** Hapus periode yang belum punya hasil KPI. */
+    /** Hapus periode */
     public function destroy(PeriodePenilaian $periode): RedirectResponse
     {
         if (HasilKpi::where('id_periode', $periode->id_periode)->exists()) {
@@ -122,7 +122,7 @@ class PeriodeController extends Controller
         try {
             $periode->delete();
         } catch (QueryException $e) {
-            report($e); // detailnya ada di storage/logs/laravel.log
+            report($e);
 
             return redirect()->route('admin.kpi.periode.index')
                 ->with('galat', 'Periode gagal dihapus karena masih terikat dengan data lain.');
@@ -131,7 +131,7 @@ class PeriodeController extends Controller
         return redirect()->route('admin.kpi.periode.index')->with('sukses', 'Periode berhasil dihapus.');
     }
 
-    /** Periode yang sudah punya hasil tervalidasi dikunci agar nilai yang sudah sah tidak berubah. */
+    /** Periode terkunci */
     private function terkunci(PeriodePenilaian $periode): bool
     {
         return HasilKpi::where('id_periode', $periode->id_periode)
@@ -139,7 +139,6 @@ class PeriodeController extends Controller
             ->exists();
     }
 
-    /** @return array<string,mixed> */
     private function aturan(): array
     {
         return [
@@ -150,7 +149,6 @@ class PeriodeController extends Controller
         ];
     }
 
-    /** @return array<string,string> */
     private function pesan(): array
     {
         return [
@@ -160,11 +158,7 @@ class PeriodeController extends Controller
         ];
     }
 
-    /**
-     * Tanggal mulai/selesai periode; kalau dikosongkan, diisi otomatis sesuai triwulan.
-     *
-     * @return array{0:Carbon,1:Carbon}
-     */
+    /** Tanggal periode */
     private function tanggalPeriode(array $data, int $tahun, int $tw): array
     {
         $awal = Carbon::create($tahun, ($tw - 1) * 3 + 1, 1)->startOfDay();
