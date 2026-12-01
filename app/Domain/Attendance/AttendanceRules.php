@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Attendance;
 
+/** Aturan absensi */
 final class AttendanceRules
 {
     public const HADIR = 'Hadir';
@@ -19,6 +20,8 @@ final class AttendanceRules
     public const IZIN_TANPA_PROSEDUR = 'Izin Tanpa Prosedur';
 
     private const SEHARI = 86400;
+
+    /** Jam menjadi detik */
     public static function detik(string $waktu): int
     {
         $bagian = explode(':', $waktu);
@@ -26,9 +29,6 @@ final class AttendanceRules
         return ((int) $bagian[0]) * 3600 + ((int) ($bagian[1] ?? 0)) * 60 + (int) ($bagian[2] ?? 0);
     }
 
-    /**
-     * @return array{status:string, terlambat:bool, pulang_awal:bool, masalah:array<int,string>}
-     */
     public static function evaluasi(
         ?string $masuk,
         ?string $pulang,
@@ -58,7 +58,7 @@ final class AttendanceRules
             if ($lintasHari) {
                 $selesai += self::SEHARI;
                 if ($detikPulang < $mulai) {
-                    $detikPulang += self::SEHARI; 
+                    $detikPulang += self::SEHARI;
                 }
             }
             $pulangAwal = $detikPulang <= $selesai - $batasPulangAwalMenit * 60;
@@ -84,9 +84,7 @@ final class AttendanceRules
         ];
     }
 
-    /**
-     * @return array<string,int>
-     */
+    /** Pelanggaran dari status kehadiran */
     public static function pelanggaranDariStatus(string $status): array
     {
         return match ($status) {
@@ -98,10 +96,14 @@ final class AttendanceRules
             default => [],
         };
     }
+
+    /** Status yang tidak dihitung */
     public static function statusTidakDihitung(): array
     {
         return [self::CUTI, self::IZIN_RESMI, self::SAKIT_SKD];
     }
+
+    /** Status pilihan admin */
     public static function statusPilihan(): array
     {
         return [
@@ -118,6 +120,7 @@ final class AttendanceRules
         ];
     }
 
+    /** Kelompok status untuk rekap */
     public static function kelompok(string $status): string
     {
         return match ($status) {

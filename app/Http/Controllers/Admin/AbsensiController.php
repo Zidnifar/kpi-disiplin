@@ -18,7 +18,7 @@ class AbsensiController extends Controller
 {
     use MemakaiBulan;
 
-    
+    /** Ukuran file maksimal (KB) */
     private const MAKS_UKURAN_KB = 2048;
 
     public function index(Request $request)
@@ -63,7 +63,7 @@ class AbsensiController extends Controller
         return view('admin.absensi.impor', ['pratinjau' => null]);
     }
 
-    
+    /** Pratinjau impor */
     public function pratinjau(Request $request, AbsensiImportService $layanan)
     {
         $request->validate([
@@ -81,6 +81,14 @@ class AbsensiController extends Controller
 
         try {
             $pratinjau = $layanan->pratinjau($berkas->getRealPath());
+            $pesanPeriode = $layanan->pesanPeriodeTidakSesuai(
+                $pratinjau['tanggal_awal'],
+                $pratinjau['tanggal_akhir'],
+                $request->input('periode')
+            );
+            if ($pesanPeriode !== null) {
+                return back()->withInput()->withErrors(['periode' => $pesanPeriode]);
+            }
             $token = base64_encode((string) file_get_contents($berkas->getRealPath()));
         } catch (Throwable $e) {
             report($e);
@@ -99,7 +107,7 @@ class AbsensiController extends Controller
         ]);
     }
 
-   
+    /** Proses impor */
     public function proses(Request $request, AbsensiImportService $layanan): RedirectResponse
     {
         $data = $request->validate([
@@ -135,9 +143,10 @@ class AbsensiController extends Controller
         }
 
         $pesan = sprintf(
-            'Impor selesai: %d absensi baru, %d diperbarui, %d kesalahan perlu diperiksa.',
+            'Impor selesai: %d absensi baru, %d diperbarui, %d jadwal shift terisi otomatis, %d kesalahan perlu diperiksa.',
             $hasil['absensi_dibuat'],
             $hasil['absensi_diperbarui'],
+            $hasil['jadwal_dibuat'] ?? 0,
             $hasil['kesalahan_dicatat']
         );
         $redirect = redirect()->route('admin.absensi.index', ['bulan' => $data['periode']])->with('sukses', $pesan);
