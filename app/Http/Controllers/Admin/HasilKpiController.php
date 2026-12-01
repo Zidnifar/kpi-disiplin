@@ -17,7 +17,6 @@ class HasilKpiController extends Controller
     {
         $periodeList = PeriodePenilaian::orderByDesc('tahun')->orderByDesc('triwulan')->get();
 
-        // Pilih periode: dari dropdown Triwulan + Tahun, atau ?periode=id (dipakai redirect), atau yang terbaru.
         $periode = null;
         if ($request->filled('triwulan') && $request->filled('tahun')) {
             $periode = $periodeList->first(fn ($p) => (int) $p->triwulan === (int) $request->input('triwulan')
@@ -40,10 +39,8 @@ class HasilKpiController extends Controller
             'tertinggi' => $dasar()->max('nilai_triwulan'),
         ];
 
-        // Semua hasil periode ini (tanpa paginasi) untuk kartu distribusi & rata-rata indikator.
         $semuaHasil = $dasar()->with(['predikat', 'detail.indikator'])->get();
 
-        // Jumlah karyawan per kategori
         $distribusi = ['Sangat Baik' => 0, 'Baik' => 0, 'Cukup' => 0, 'Kurang' => 0];
         foreach ($semuaHasil as $h) {
             $nama = $h->predikat->nama_predikat ?? null;
@@ -52,8 +49,6 @@ class HasilKpiController extends Controller
             }
         }
 
-        // Rata-rata nilai per indikator
-        // ASUMSI: detail punya kolom `nilai`, indikator punya kolom `nama_indikator`. Sesuaikan jika berbeda.
         $indikator = $semuaHasil
             ->flatMap(fn ($h) => $h->detail)
             ->groupBy(fn ($d) => $d->indikator->nama_indikator ?? 'Lainnya')
@@ -72,7 +67,6 @@ class HasilKpiController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        // apakah tiap hasil wajib diperiksa kepala unit (dipakai pop up rincian)
         $perluDiperiksa = $daftar->getCollection()
             ->mapWithKeys(fn ($h) => [$h->id_hasil => $kpi->perluDiperiksa($h)])
             ->all();
@@ -136,7 +130,7 @@ class HasilKpiController extends Controller
             ->with('sukses', 'Hasil dikembalikan. Hitung ulang periode ini setelah data diperbaiki.');
     }
 
-    /** Validasi semua hasil yang sudah siap: sudah diperiksa kepala unit, atau memang tidak memerlukan pemeriksaan. */
+    /** Validasi semua hasil */
     public function validasiSemua(Request $request, PeriodePenilaian $periode, KpiService $kpi): RedirectResponse
     {
         $berhasil = 0;

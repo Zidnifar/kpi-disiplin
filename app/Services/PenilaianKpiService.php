@@ -13,14 +13,13 @@ use App\Models\PredikatNilai;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
-/** Data untuk halaman Penilaian KPI: kesiapan perhitungan dan tabel hasil per bulan. */
+/** Data penilaian KPI */
 class PenilaianKpiService
 {
     public function __construct(private KpiService $kpi)
     {
     }
 
-    /** @return array<string,mixed> */
     public function data(PeriodePenilaian $periode): array
     {
         $awal = $periode->tanggal_mulai->toDateString();
@@ -38,7 +37,6 @@ class PenilaianKpiService
             ->distinct()
             ->count('id_karyawan');
 
-        // nama bulan dalam periode, mis. [1 => 'Januari', 2 => 'Februari', 3 => 'Maret']
         $bulan = [];
         $cursor = Carbon::parse($awal)->startOfMonth();
         while ($cursor->lte(Carbon::parse($akhir))) {
@@ -50,7 +48,6 @@ class PenilaianKpiService
         $hasil = HasilKpi::with('predikat')->where('id_periode', $periode->id_periode)->get()->keyBy('id_karyawan');
 
         $pratinjau = $this->kpi->pratinjau($periode);
-        // muat departemen sekali untuk semua karyawan (dipakai di pop up detail)
         EloquentCollection::make(array_column($pratinjau, 'karyawan'))->load('departemen');
 
         $baris = [];
@@ -82,21 +79,13 @@ class PenilaianKpiService
         ];
     }
 
-    /**
-     * Rincian per karyawan per bulan (nomor bulan 1-12), dengan aturan yang sama seperti perhitungan nilai:
-     *  - poin     : total poin pengurang          [id_karyawan][bulan] => int
-     *  - daftar   : penyebab pengurangan          [id_karyawan][bulan] => [['tanggal','keterangan','poin'], ...]
-     *  - kehadiran: hadir / terlambat / belum dikonfirmasi  [id_karyawan][bulan] => ['hadir','terlambat','belum']
-     *
-     * @return array{poin:array,daftar:array,kehadiran:array}
-     */
+    /** Rincian per bulan */
     private function rincianPerBulan(string $awal, string $akhir): array
     {
         $indikator = IndikatorKpi::all();
         $bobotKode = $indikator->pluck('bobot_poin', 'kode_indikator');
         $bobotId = $indikator->pluck('bobot_poin', 'id_indikator');
 
-        // nama indikator untuk keterangan; kalau kolom nama tidak ada, dipakai kode indikator
         $namaKode = [];
         $namaId = [];
         foreach ($indikator as $i) {
@@ -164,7 +153,6 @@ class PenilaianKpiService
             ];
         }
 
-        // urutkan kejadian per bulan dari tanggal paling awal
         foreach ($daftar as $k => $perBulan) {
             foreach ($perBulan as $bulan => $items) {
                 usort($items, fn ($x, $y) => $x['tanggal']->timestamp <=> $y['tanggal']->timestamp);
