@@ -440,4 +440,4 @@ class DashboardController extends Controller
     {
         return ['teks' => 'Data kehadiran menunggu konfirmasi Anda', 'jumlah' => $jumlah, 'url' => route('saya.konfirmasi')];
     }
-}ss
+}
