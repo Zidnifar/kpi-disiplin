@@ -373,7 +373,6 @@ class DashboardController extends Controller
                 'extra' => [
                     'periode' => null,
                     'ringkasan' => null,
-                    'lembur_realisasi' => collect(),
                     'lembur_draf' => collect(),
                 ],
             ];
@@ -394,15 +393,12 @@ class DashboardController extends Controller
         $perluPerbaikan = RencanaLembur::where('id_dept', $dept)->whereIn('status_rencana', [RencanaLembur::DRAF, RencanaLembur::DIKEMBALIKAN])->count();
         $konfirmasi = $this->jumlahBelumKonfirmasi($saya);
 
-        $lemburRealisasi = RencanaLembur::where('id_dept', $dept)
-            ->where('status_rencana', RencanaLembur::DISETUJUI)
-            ->orderByDesc('tanggal_lembur')
-            ->get();
-
         $lemburDraf = RencanaLembur::where('id_dept', $dept)
             ->whereIn('status_rencana', [RencanaLembur::DRAF, RencanaLembur::DIKEMBALIKAN])
             ->orderByDesc('tanggal_lembur')
             ->get();
+
+        $ringkasan = $periode ? $laporan->ringkasanPeriode($periode->id_periode, $dept) : null;
 
         return [
             'kartu' => [
@@ -420,8 +416,7 @@ class DashboardController extends Controller
             'bagian' => 'unit',
             'extra' => [
                 'periode' => $periode,
-                'ringkasan' => $periode ? $laporan->ringkasanPeriode($periode->id_periode, $dept) : null,
-                'lembur_realisasi' => $lemburRealisasi,
+                'ringkasan' => $ringkasan,
                 'lembur_draf' => $lemburDraf,
             ],
         ];
@@ -445,4 +440,4 @@ class DashboardController extends Controller
     {
         return ['teks' => 'Data kehadiran menunggu konfirmasi Anda', 'jumlah' => $jumlah, 'url' => route('saya.konfirmasi')];
     }
-}
+}ss
