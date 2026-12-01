@@ -8,10 +8,9 @@ use App\Models\Karyawan;
 use App\Models\KesalahanAbsensi;
 use Carbon\Carbon;
 
-/** Data untuk dashboard karyawan: kehadiran bulan terakhir, nilai KPI, data yang perlu dikonfirmasi. */
+/** Data dashboard karyawan */
 class DashboardKaryawanService
 {
-    /** @return array<string,mixed> */
     public function data(?Karyawan $karyawan): array
     {
         if (! $karyawan) {
@@ -19,7 +18,6 @@ class DashboardKaryawanService
         }
         $id = $karyawan->id_karyawan;
 
-        // ---- Kehadiran: bulan acuan = bulan absensi terakhir milik karyawan ini
         $terakhir = Absensi::where('id_karyawan', $id)->max('tanggal_absen');
         $bulanAcuan = $terakhir ? Carbon::parse($terakhir) : now();
         $statusBulan = Absensi::where('id_karyawan', $id)
@@ -30,10 +28,8 @@ class DashboardKaryawanService
             ->pluck('status_kehadiran');
 
         $terlambat = $statusBulan->filter(fn ($s) => $s === 'Terlambat')->count();
-        // "hadir" = datang bekerja, termasuk yang terlambat
         $hadir = $statusBulan->filter(fn ($s) => in_array($s, ['Hadir', 'Terlambat'], true))->count();
 
-        // ---- Nilai KPI (hanya yang sudah tervalidasi), terbaru lebih dulu
         $hasilValid = HasilKpi::with(['periode', 'predikat'])
             ->where('id_karyawan', $id)
             ->where('status_validasi', KpiService::VALIDASI_OK)
@@ -54,7 +50,6 @@ class DashboardKaryawanService
         $tahunMin = $hasilValid->isNotEmpty() ? (int) $hasilValid->min(fn ($h) => (int) $h->periode->tahun) : null;
         $tahunMax = $hasilValid->isNotEmpty() ? (int) $hasilValid->max(fn ($h) => (int) $h->periode->tahun) : null;
 
-        // ---- Data yang perlu dikonfirmasi karyawan
         $kesalahan = KesalahanAbsensi::with(['absensi.jadwal.shift'])
             ->where('status_perbaikan', '!=', 'Selesai')
             ->whereIn('id_absensi', Absensi::where('id_karyawan', $id)->select('id_absensi'))
@@ -79,11 +74,7 @@ class DashboardKaryawanService
         ];
     }
 
-    /**
-     * Jumlah tahap persetujuan lembur yang sudah selesai (0-4), dari teks status_rencana.
-     * Tahap: 1 Diajukan (Kepala Unit), 2 Diperiksa (Kepala Produksi), 3 Diketahui (Operasional Manager),
-     * 4 Keputusan (General Manager). Sesuaikan kata kunci di bawah dengan isi status_rencana di databasemu.
-     */
+    /** Tahap lembur yang selesai */
     public static function langkahLembur(?string $status): int
     {
         $s = strtolower((string) $status);
@@ -93,11 +84,10 @@ class DashboardKaryawanService
             str_contains($s, 'setuju') || str_contains($s, 'tolak') || str_contains($s, 'keputusan') || str_contains($s, 'selesai') => 4,
             str_contains($s, 'diketahui') || str_contains($s, 'general') => 3,
             str_contains($s, 'diperiksa') || str_contains($s, 'operasional') => 2,
-            default => 1, // diajukan / menunggu Ka. Produksi
+            default => 1,
         };
     }
 
-    /** @return array<string,mixed> */
     private function kosong(): array
     {
         return [
