@@ -1465,3 +1465,129 @@ table.tabel {
         gap: 8px;
     }
 }
+
+/* ---------- realisasi lembur ---------- */
+.rl-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.rl-panel {
+    padding: 24px 26px;
+    gap: 18px;
+}
+
+.rl-filter-bar {
+    gap: 12px;
+}
+
+.rl-search-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 280px;
+}
+
+.rl-search-box svg {
+    position: absolute;
+    left: 12px;
+    color: var(--abu);
+    pointer-events: none;
+}
+
+.rl-search-box input {
+    width: 100%;
+    padding-left: 36px;
+}
+
+.rl-tabel-border {
+    border: 1px solid var(--garis);
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fff;
+}
+
+.rl-tabel th {
+    background: #eef2f6;
+    color: #111827;
+    font-weight: 700;
+    padding: 13px 16px;
+}
+
+.rl-tabel td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #eef2f6;
+}
+
+.rl-lencana-oranye {
+    background: rgba(255, 148, 28, .15);
+    color: #c25900;
+}
+
+.rl-form-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.rl-meta-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 4px 0 6px;
+}
+
+.rl-input-time {
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--garis-input);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    color: #111827;
+    background: #fff;
+}
+
+.rl-input-ket {
+    width: 100%;
+    min-width: 220px;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--garis-input);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    color: #111827;
+    background: #fff;
+}
+
+.rl-input-time:focus,
+.rl-input-ket:focus {
+    outline: 2px solid rgba(255, 148, 28, .35);
+    border-color: var(--oranye);
+}
+
+.rl-catatan-field {
+    margin-top: 18px;
+    margin-bottom: 14px;
+}
+
+@media (max-width: 1100px) {
+    .rl-stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rl-meta-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .rl-stat-grid,
+    .rl-meta-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .rl-search-box {
+        min-width: 100%;
+    }
+}
