@@ -1,80 +1,66 @@
 <?php
 
-namespace App\Http\Controllers\Lembur;
+namespace App\Http\Controllers;
 
-use App\Http\Controllers\Concerns\DaftarLembur;
-use App\Http\Controllers\Controller;
-use App\Models\Departemen;
 use App\Models\RencanaLembur;
-use App\Services\LemburService;
-use DomainException;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
-/** Tahap 1 persetujuan: Kepala Produksi memeriksa pengajuan dari kepala unit. */
-class PemeriksaanController extends Controller
+class PemeriksaanLemburController extends Controller
 {
-    use DaftarLembur;
-
-    public function index(Request $request)
-    {
-        $dasar = fn () => RencanaLembur::where('status_rencana', '!=', RencanaLembur::DRAF);
-
-        $ringkasan = [
-            'menunggu' => $dasar()->where('status_rencana', RencanaLembur::MENUNGGU_PRODUKSI)->count(),
-            'diperiksa' => $dasar()->whereHas('persetujuan', fn ($q) => $q->where('tahap', 'periksa')->where('status_persetujuan', 'Diperiksa'))->count(),
-            'dikembalikan' => $dasar()->where('status_rencana', RencanaLembur::DIKEMBALIKAN)->count(),
-            'jam' => $this->jamDisetujuiBulanIni(),
-        ];
-
-        $query = $this->filterLembur($dasar(), $request);
-        match ($request->input('status')) {
-            'menunggu' => $query->where('status_rencana', RencanaLembur::MENUNGGU_PRODUKSI),
-            'diperiksa' => $query->whereHas('persetujuan', fn ($q) => $q->where('tahap', 'periksa')->where('status_persetujuan', 'Diperiksa')),
-            'dikembalikan' => $query->where('status_rencana', RencanaLembur::DIKEMBALIKAN),
-            default => null,
-        };
-
-        return view('lembur.periksa.index', [
-            'daftar' => $query->paginate(15)->withQueryString(),
-            'ringkasan' => $ringkasan,
-            'unit' => Departemen::orderBy('nama_dept')->get(),
-        ]);
-    }
-
     public function show(RencanaLembur $rencana)
     {
-        abort_if($rencana->status_rencana === RencanaLembur::DRAF, 404);
+        $rencana->loadMissing(['pengaju', 'departemen', 'details.karyawan']);
 
-        return view('lembur.periksa.show', ['rencana' => $this->muatDetailLembur($rencana)]);
+        return view('lembur.periksa.show', compact('rencana'));
     }
 
-    public function periksa(Request $request, RencanaLembur $rencana, LemburService $layanan): RedirectResponse
+    public function update(Request $request, RencanaLembur $rencana)
     {
-        $data = $request->validate(['catatan' => ['nullable', 'string', 'max:500']]);
+        abort_unless($rencana->status_rencana === RencanaLembur::MENUNGGU_PRODUKSI, 403);
 
-        try {
-            $layanan->periksa($rencana, $request->user(), $data['catatan'] ?? null);
-        } catch (DomainException $e) {
-            return back()->with('galat', $e->getMessage());
-        }
+        $divalidasi = $request->validate([
+            'tanggal_lembur' => ['required', 'date'],
+            'jam_mulai' => ['required', 'date_format:H:i'],
+            'jam_selesai' => ['required', 'date_format:H:i'],
+            'rincian' => ['nullable', 'array'],
+            'rincian.*.jam_mulai' => ['nullable', 'date_format:H:i'],
+            'rincian.*.jam_selesai' => ['nullable', 'date_format:H:i'],
+            'rincian.*.pekerjaan' => ['nullable', 'string', 'max:255'],
+        ]);
 
-        return redirect()->route('lembur.periksa.index')->with('sukses', "Pengajuan {$rencana->no_pengajuan} diperiksa dan diteruskan ke Operasional Manager.");
+        DB::transaction(function () use ($rencana, $divalidasi) {
+            $rencana->update([
+                'tanggal_lembur' => $divalidasi['tanggal_lembur'],
+                'jam_mulai' => $divalidasi['jam_mulai'],
+                'jam_selesai' => $divalidasi['jam_selesai'],
+            ]);
+
+            foreach ($divalidasi['rincian'] ?? [] as $idDetail => $item) {
+                $detail = $rencana->details()->whereKey($idDetail)->first();
+                if ($detail) {
+                    $detail->update([
+                        'jam_mulai' => $item['jam_mulai'] ?: $divalidasi['jam_mulai'],
+                        'jam_selesai' => $item['jam_selesai'] ?: $divalidasi['jam_selesai'],
+                        'pekerjaan' => $item['pekerjaan'] ?? $detail->pekerjaan,
+                    ]);
+                }
+            }
+        });
+
+        return back()->with('sukses', 'Pengajuan lembur berhasil diperbarui.');
     }
 
-    public function kembalikan(Request $request, RencanaLembur $rencana, LemburService $layanan): RedirectResponse
+    public function periksa(RencanaLembur $rencana)
     {
-        $data = $request->validate(
-            ['catatan' => ['required', 'string', 'max:500']],
-            ['catatan.required' => 'Isi catatan agar kepala unit tahu apa yang perlu diperbaiki.']
-        );
+        abort_unless($rencana->status_rencana === RencanaLembur::MENUNGGU_PRODUKSI, 403);
 
-        try {
-            $layanan->kembalikan($rencana, $request->user(), $data['catatan']);
-        } catch (DomainException $e) {
-            return back()->with('galat', $e->getMessage());
-        }
+        $rencana->update([
+            'status_rencana' => RencanaLembur::MENUNGGU_VALIDASI ?? 'Menunggu validasi',
+            'diperiksa_pada' => now(),
+        ]);
 
-        return redirect()->route('lembur.periksa.index')->with('sukses', "Pengajuan {$rencana->no_pengajuan} dikembalikan ke kepala unit.");
+        return redirect()->route('lembur.periksa.index')
+            ->with('sukses', 'Rencana lembur telah selesai diperiksa.');
     }
 }

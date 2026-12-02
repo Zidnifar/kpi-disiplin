@@ -150,8 +150,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:kepala_produksi')->prefix('lembur/periksa')->name('lembur.periksa.')->group(function () {
         Route::get('/', [Lembur\PemeriksaanController::class, 'index'])->name('index');
         Route::get('{rencana}', [Lembur\PemeriksaanController::class, 'show'])->name('show');
+        Route::put('{rencana}', [Lembur\PemeriksaanController::class, 'update'])->name('update');
         Route::post('{rencana}', [Lembur\PemeriksaanController::class, 'periksa'])->name('periksa');
-        Route::post('{rencana}/kembalikan', [Lembur\PemeriksaanController::class, 'kembalikan'])->name('kembalikan');
     });
 
     Route::middleware('role:operasional_manager')->prefix('lembur/ketahui')->name('lembur.ketahui.')->group(function () {
