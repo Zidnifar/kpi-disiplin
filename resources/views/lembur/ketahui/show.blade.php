@@ -31,11 +31,31 @@
         $statusMenungguOperasional = defined(\App\Models\RencanaLembur::class . '::MENUNGGU_OPERASIONAL')
             ? \App\Models\RencanaLembur::MENUNGGU_OPERASIONAL
             : 'Menunggu Operasional Manager';
+        $statusMenungguGm = defined(\App\Models\RencanaLembur::class . '::MENUNGGU_GM')
+            ? \App\Models\RencanaLembur::MENUNGGU_GM
+            : 'Menunggu General Manager';
+        $statusDisetujui = defined(\App\Models\RencanaLembur::class . '::DISETUJUI')
+            ? \App\Models\RencanaLembur::DISETUJUI
+            : 'Disetujui';
+        $statusSelesai = defined(\App\Models\RencanaLembur::class . '::SELESAI')
+            ? \App\Models\RencanaLembur::SELESAI
+            : 'Selesai';
 
         $bisaDiketahui = $statusRaw === $statusMenungguOperasional;
+        $sudahDiketahui = in_array($statusRaw, [$statusMenungguGm, $statusDisetujui, $statusSelesai], true);
+        $sudahKeputusan = in_array($statusRaw, [$statusDisetujui, $statusSelesai], true);
+
+        $lebarProgres = match (true) {
+            $sudahKeputusan => '75%',
+            $sudahDiketahui => '50%',
+            $bisaDiketahui => '50%',
+            default => '25%',
+        };
 
         $labelStatusAtas = match ($statusRaw) {
             $statusMenungguOperasional => 'Menunggu diketahui',
+            $statusMenungguGm => 'Menunggu keputusan',
+            $statusDisetujui, $statusSelesai => 'Disetujui',
             default => $bisaDiketahui ? 'Menunggu diketahui' : 'Sudah diketahui',
         };
     @endphp
@@ -143,9 +163,31 @@
             position: relative;
             padding-top: 6px;
         }
+        .lk-stepper::before {
+            content: "";
+            position: absolute;
+            top: 22px;
+            left: 12.5%;
+            right: 12.5%;
+            height: 2px;
+            background: #e5e7eb;
+            z-index: 0;
+        }
+        .lk-stepper-progress {
+            position: absolute;
+            top: 22px;
+            left: 12.5%;
+            width: var(--progres-lebar, 50%);
+            max-width: 75%;
+            height: 2px;
+            background: #ff941c;
+            z-index: 0;
+            transition: width 0.25s ease;
+        }
         .lk-step {
             text-align: center;
             position: relative;
+            z-index: 1;
         }
         .lk-step-circle {
             width: 32px;
@@ -212,11 +254,19 @@
             .lk-stepper {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
+            .lk-stepper::before,
+            .lk-stepper-progress {
+                display: none;
+            }
         }
         @media (max-width: 600px) {
             .lk-info-grid,
             .lk-stepper {
                 grid-template-columns: 1fr;
+            }
+            .lk-stepper::before,
+            .lk-stepper-progress {
+                display: none;
             }
         }
     </style>
@@ -230,7 +280,7 @@
     <div class="lk-card">
         <div class="lk-card-head">
             <h2 class="lk-card-title">Informasi Pengajuan</h2>
-            <span class="lk-badge @unless ($bisaDiketahui) lk-badge-done @endunless">{{ $labelStatusAtas }}</span>
+            <span class="lk-badge @if ($sudahDiketahui) lk-badge-done @endif">{{ $labelStatusAtas }}</span>
         </div>
 
         <div class="lk-info-grid">
@@ -307,26 +357,33 @@
             <h2 class="lk-card-title">Alur Persetujuan</h2>
         </div>
 
-        <div class="lk-stepper">
+        <div class="lk-stepper" style="--progres-lebar: {{ $lebarProgres }};">
+            <div class="lk-stepper-progress"></div>
+
             <div class="lk-step">
                 <div class="lk-step-circle done">&#10003;</div>
                 <div class="lk-step-title">Diajukan</div>
                 <div class="lk-step-sub">{{ $namaPengaju }}</div>
             </div>
+
             <div class="lk-step">
                 <div class="lk-step-circle done">&#10003;</div>
                 <div class="lk-step-title">Diperiksa</div>
                 <div class="lk-step-sub">Ka. Produksi · Selesai</div>
             </div>
+
             <div class="lk-step">
-                <div class="lk-step-circle {{ $bisaDiketahui ? 'current' : 'done' }}">
-                    {!! $bisaDiketahui ? '3' : '&#10003;' !!}
+                <div class="lk-step-circle {{ $sudahDiketahui ? 'done' : ($bisaDiketahui ? 'current' : '') }}">
+                    {!! $sudahDiketahui ? '&#10003;' : '3' !!}
                 </div>
                 <div class="lk-step-title">Diketahui</div>
-                <div class="lk-step-sub">{{ $bisaDiketahui ? 'Menunggu Opr. Manager' : 'Sudah diketahui' }}</div>
+                <div class="lk-step-sub">{{ $sudahDiketahui ? 'Sudah diketahui' : 'Menunggu Opr. Manager' }}</div>
             </div>
+
             <div class="lk-step">
-                <div class="lk-step-circle">4</div>
+                <div class="lk-step-circle {{ $sudahKeputusan ? 'done' : '' }}">
+                    {!! $sudahKeputusan ? '&#10003;' : '4' !!}
+                </div>
                 <div class="lk-step-title">Keputusan</div>
                 <div class="lk-step-sub">General Manager</div>
             </div>
