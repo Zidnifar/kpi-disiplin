@@ -62,7 +62,11 @@ class RencanaLemburController extends Controller
             return back()->withInput()->with('galat', $e->getMessage());
         }
 
-        return redirect()->route('unit.lembur.show', $rencana)->with(
+        $tujuan = $ajukan
+            ? redirect()->route('unit.lembur.index')
+            : redirect()->route('unit.lembur.show', $rencana);
+
+        return $tujuan->with(
             'sukses',
             $ajukan ? "Pengajuan {$rencana->no_pengajuan} dikirim ke Kepala Produksi." : "Draf {$rencana->no_pengajuan} disimpan."
         );
@@ -79,7 +83,7 @@ class RencanaLemburController extends Controller
     {
         $this->pastikanMilikUnit($rencana);
         if (! $rencana->bolehDiubah()) {
-            return redirect()->route('unit.lembur.show', $rencana)->with('galat', 'Pengajuan yang sedang diproses tidak dapat diubah.');
+            return redirect()->route('unit.lembur.index')->with('galat', 'Pengajuan yang sedang diproses tidak dapat diubah.');
         }
 
         return view('unit.lembur.form', $this->dataForm($rencana->load('detail')));
@@ -98,7 +102,11 @@ class RencanaLemburController extends Controller
             return back()->withInput()->with('galat', $e->getMessage());
         }
 
-        return redirect()->route('unit.lembur.show', $rencana)->with(
+        $tujuan = $ajukan
+            ? redirect()->route('unit.lembur.index')
+            : redirect()->route('unit.lembur.show', $rencana);
+
+        return $tujuan->with(
             'sukses',
             $ajukan ? 'Pengajuan dikirim ke Kepala Produksi.' : 'Perubahan draf disimpan.'
         );
@@ -114,7 +122,7 @@ class RencanaLemburController extends Controller
             return back()->with('galat', $e->getMessage());
         }
 
-        return redirect()->route('unit.lembur.show', $rencana)->with('sukses', 'Pengajuan dikirim ke Kepala Produksi.');
+        return redirect()->route('unit.lembur.index')->with('sukses', 'Pengajuan dikirim ke Kepala Produksi.');
     }
 
     private function pastikanMilikUnit(RencanaLembur $rencana): void

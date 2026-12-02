@@ -27,12 +27,6 @@
 @endphp
 
 <div class="sw-page">
-    <div class="sw-breadcrumb">
-        <a href="{{ route('unit.lembur.index') }}">Rencana Lembur</a>
-        <span>/</span>
-        <strong>{{ $rencana->no_pengajuan }}</strong>
-    </div>
-
     @if ($status === \App\Models\RencanaLembur::DIKEMBALIKAN)
         <div class="sw-alert sw-alert-kuning">Pengajuan dikembalikan. Perbaiki sesuai catatan di bawah, lalu ajukan lagi.</div>
     @elseif ($status === \App\Models\RencanaLembur::DITOLAK)
@@ -67,9 +61,6 @@
         </div>
     </div>
 
-    <!-- Isi detail (tetap memakai partial yang sudah ada) -->
-    @include('lembur._detail')
-
     <!-- Aksi -->
     <div class="sw-aksi">
         <a href="{{ route('unit.lembur.index') }}" class="sw-btn sw-btn-putih">Kembali</a>
@@ -99,29 +90,6 @@
 
 .sw-page * {
     box-sizing: border-box;
-}
-
-.sw-breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    color: #6b7280;
-    margin-bottom: 14px;
-}
-
-.sw-breadcrumb a {
-    color: #6b7280;
-    text-decoration: none;
-}
-
-.sw-breadcrumb a:hover {
-    color: #ff941c;
-}
-
-.sw-breadcrumb strong {
-    color: #111827;
-    font-weight: 600;
 }
 
 .sw-alert {
