@@ -1,168 +1,346 @@
 @extends('layouts.app')
 
-@section('title', 'Info Rencana Lembur')
 @section('judul', 'Info Rencana Lembur')
 
 @section('isi')
-@php
-    $riwayatPersetujuan = method_exists($rencana, 'persetujuan') ? $rencana->persetujuan : collect();
+    @php
+        $detailList = $rencana->detail
+            ?? ($rencana->rincian
+            ?? ($rencana->karyawanLembur
+            ?? ($rencana->karyawan_lembur ?? collect())));
 
-    $logPeriksa = $riwayatPersetujuan->firstWhere('tahap', 'periksa');
-    $logKetahui = $riwayatPersetujuan->firstWhere('tahap', 'ketahui');
-    $logKeputusan = $riwayatPersetujuan->firstWhere('tahap', 'putuskan')
-        ?? $riwayatPersetujuan->firstWhere('tahap', 'keputusan');
+        $tanggalDefault = optional($rencana->tanggal_lembur ?? $rencana->tanggal)->format('Y-m-d')
+            ?? (string) ($rencana->tanggal_lembur ?? $rencana->tanggal ?? '');
+        $jamMulaiDefault = substr((string) ($rencana->jam_mulai ?? '17:00'), 0, 5);
+        $jamSelesaiDefault = substr((string) ($rencana->jam_selesai ?? '20:00'), 0, 5);
 
-    $namaPengajuSingkat = $rencana->pengaju->nama_lengkap
-        ?? $rencana->pengaju->nama
-        ?? $rencana->pengaju->karyawan->nama_lengkap
-        ?? 'Pengaju';
+        $namaPengaju = $rencana->pengaju?->nama_karyawan
+            ?? $rencana->pengaju?->karyawan?->nama_karyawan
+            ?? $rencana->karyawan?->nama_karyawan
+            ?? $rencana->pengaju?->nama_lengkap
+            ?? $rencana->pengaju?->nama
+            ?? '—';
 
-    $tglAjukan = $rencana->created_at
-        ? \App\Support\Format::tanggalPendek($rencana->created_at)
-        : \App\Support\Format::tanggalPendek($rencana->tanggal_lembur);
+        $namaUnit = $rencana->departemen?->nama_dept ?? '—';
 
-    $namaPemeriksa = $logPeriksa?->pengguna?->karyawan?->nama_lengkap
-        ?? $logPeriksa?->pengguna?->nama_lengkap
-        ?? $logPeriksa?->pengguna?->nama
-        ?? 'Ka. Produksi';
+        $totalJamTampil = method_exists($rencana, 'totalJamRencana')
+            ? \App\Support\Format::jumlahJam((float) $rencana->totalJamRencana())
+            : \App\Support\Format::jumlahJam((float) ($rencana->total_jam ?? 0));
 
-    $tglPeriksa = $logPeriksa?->created_at
-        ? \App\Support\Format::tanggalPendek($logPeriksa->created_at)
-        : 'Selesai';
+        $statusRaw = (string) ($rencana->status_rencana ?? '');
+        $statusMenungguOperasional = defined(\App\Models\RencanaLembur::class . '::MENUNGGU_OPERASIONAL')
+            ? \App\Models\RencanaLembur::MENUNGGU_OPERASIONAL
+            : 'Menunggu Operasional Manager';
 
-    $catatanProduksi = $logPeriksa?->catatan
-        ?? $rencana->catatan_pemeriksaan
-        ?? $rencana->catatan_produksi
-        ?? null;
+        $bisaDiketahui = $statusRaw === $statusMenungguOperasional;
 
-    $statusSaatIni = (string) ($rencana->status_rencana ?? '');
-    $sudahMelewatiKetahui = $logKetahui !== null
-        || in_array($statusSaatIni, [
-            \App\Models\RencanaLembur::MENUNGGU_GM,
-            \App\Models\RencanaLembur::DISETUJUI,
-            \App\Models\RencanaLembur::DITOLAK,
-            \App\Models\RencanaLembur::SELESAI,
-        ], true);
+        $labelStatusAtas = match ($statusRaw) {
+            $statusMenungguOperasional => 'Menunggu diketahui',
+            default => $bisaDiketahui ? 'Menunggu diketahui' : 'Sudah diketahui',
+        };
+    @endphp
 
-    $teksLangkah3 = $sudahMelewatiKetahui
-        ? ($logKetahui?->pengguna?->karyawan?->nama_lengkap ?? $logKetahui?->pengguna?->nama ?? 'Sudah Diketahui')
-        : 'Menunggu Opr. Manager';
+    <style>
+        .lk-crumb {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #6b7280;
+            margin-bottom: 14px;
+        }
+        .lk-crumb a {
+            color: #6b7280;
+            text-decoration: none;
+        }
+        .lk-crumb a:hover {
+            color: #ff941c;
+        }
+        .lk-crumb strong {
+            color: #111827;
+            font-weight: 600;
+        }
+        .lk-card {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 20px 24px;
+            margin-bottom: 18px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        .lk-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .lk-card-title {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 700;
+            color: #111827;
+        }
+        .lk-badge {
+            background: #fef3c7;
+            color: #b45309;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 12px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .lk-badge-done {
+            background: #dcfce7;
+            color: #15803d;
+        }
+        .lk-info-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+        }
+        .lk-info-label {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 4px;
+        }
+        .lk-info-val {
+            font-size: 14px;
+            font-weight: 700;
+            color: #111827;
+        }
+        .lk-table-wrap {
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            overflow-x: auto;
+        }
+        .lk-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13.5px;
+        }
+        .lk-table thead th {
+            background: #f1f5f9;
+            color: #111827;
+            font-weight: 700;
+            text-align: left;
+            padding: 11px 14px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .lk-table tbody td {
+            padding: 11px 14px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #111827;
+            vertical-align: middle;
+        }
+        .lk-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .lk-stepper {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            position: relative;
+            padding-top: 6px;
+        }
+        .lk-step {
+            text-align: center;
+            position: relative;
+        }
+        .lk-step-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 999px;
+            margin: 0 auto 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            background: #f3f4f6;
+            color: #6b7280;
+            border: 1px solid #d1d5db;
+        }
+        .lk-step-circle.done,
+        .lk-step-circle.current {
+            background: #ff941c;
+            color: #ffffff;
+            border-color: #ff941c;
+        }
+        .lk-step-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #111827;
+        }
+        .lk-step-sub {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 2px;
+        }
+        .lk-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+        }
+        .lk-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 16px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            border: 1px solid transparent;
+        }
+        .lk-btn-light {
+            background: #ffffff;
+            color: #111827;
+            border-color: #d1d5db;
+        }
+        .lk-btn-primary {
+            background: #ff941c;
+            color: #ffffff;
+            border-color: #ff941c;
+        }
+        @media (max-width: 900px) {
+            .lk-info-grid,
+            .lk-stepper {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        @media (max-width: 600px) {
+            .lk-info-grid,
+            .lk-stepper {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 
-    $sudahDiputuskan = $logKeputusan !== null
-        || in_array($statusSaatIni, [
-            \App\Models\RencanaLembur::DISETUJUI,
-            \App\Models\RencanaLembur::DITOLAK,
-            \App\Models\RencanaLembur::SELESAI,
-        ], true);
-
-    $teksLangkah4 = match ($statusSaatIni) {
-        \App\Models\RencanaLembur::DISETUJUI => 'Disetujui GM',
-        \App\Models\RencanaLembur::SELESAI   => 'Selesai',
-        \App\Models\RencanaLembur::DITOLAK   => 'Ditolak GM',
-        default                               => 'General Manager',
-    };
-
-    $bisaTandaiDiketahui = $statusSaatIni === \App\Models\RencanaLembur::MENUNGGU_OPERASIONAL;
-@endphp
-
-<div class="periksa-lembur-page">
-    <nav class="pl-breadcrumb" aria-label="Breadcrumb">
+    <nav class="lk-crumb" aria-label="Breadcrumb">
         <a href="{{ route('lembur.ketahui.index') }}">Info Rencana Lembur</a>
         <span>/</span>
         <strong>Detail · {{ $rencana->no_pengajuan }}</strong>
     </nav>
 
-    @include('lembur._detail', ['rencana' => $rencana])
+    <div class="lk-card">
+        <div class="lk-card-head">
+            <h2 class="lk-card-title">Informasi Pengajuan</h2>
+            <span class="lk-badge @unless ($bisaDiketahui) lk-badge-done @endunless">{{ $labelStatusAtas }}</span>
+        </div>
 
-    <!-- Kartu Alur Persetujuan -->
-    <div class="pl-card pl-detail-card">
-        <h2 class="pl-detail-title" style="margin-bottom: 18px;">Alur Persetujuan</h2>
-
-        <div class="pl-stepper">
-            <!-- Langkah 1: Diajukan -->
-            <div class="pl-step done">
-                <div class="pl-step-circle">
-                    <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-                </div>
-                <div class="pl-step-title">Diajukan</div>
-                <div class="pl-step-sub">{{ $namaPengajuSingkat }} · {{ $tglAjukan }}</div>
+        <div class="lk-info-grid">
+            <div>
+                <div class="lk-info-label">No. Pengajuan</div>
+                <div class="lk-info-val">{{ $rencana->no_pengajuan }}</div>
             </div>
-
-            <!-- Langkah 2: Diperiksa -->
-            <div class="pl-step done">
-                <div class="pl-step-circle">
-                    <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-                </div>
-                <div class="pl-step-title">Diperiksa</div>
-                <div class="pl-step-sub">{{ $namaPemeriksa }} · {{ $tglPeriksa }}</div>
+            <div>
+                <div class="lk-info-label">Diajukan oleh</div>
+                <div class="lk-info-val">{{ $namaPengaju }} · {{ $namaUnit }}</div>
             </div>
-
-            <!-- Langkah 3: Diketahui -->
-            <div class="pl-step {{ $sudahMelewatiKetahui ? 'done' : 'current' }}">
-                <div class="pl-step-circle">
-                    @if ($sudahMelewatiKetahui)
-                        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-                    @else
-                        <span>3</span>
-                    @endif
+            <div>
+                <div class="lk-info-label">Tanggal &amp; Jam</div>
+                <div class="lk-info-val">
+                    {{ $tanggalDefault ? \App\Support\Format::tanggal($tanggalDefault) : '—' }}
+                    · {{ $jamMulaiDefault }} – {{ $jamSelesaiDefault }}
                 </div>
-                <div class="pl-step-title">Diketahui</div>
-                <div class="pl-step-sub">{{ $teksLangkah3 }}</div>
             </div>
-
-            <!-- Langkah 4: Keputusan -->
-            <div class="pl-step {{ $sudahDiputuskan ? 'done' : 'pending' }}">
-                <div class="pl-step-circle">
-                    @if ($sudahDiputuskan)
-                        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-                    @else
-                        <span>4</span>
-                    @endif
-                </div>
-                <div class="pl-step-title">Keputusan</div>
-                <div class="pl-step-sub">{{ $teksLangkah4 }}</div>
+            <div>
+                <div class="lk-info-label">Total Lembur</div>
+                <div class="lk-info-val">{{ $totalJamTampil }} · {{ count($detailList) }} karyawan</div>
             </div>
         </div>
     </div>
 
-    <!-- Kartu Catatan Kepala Produksi -->
-    @if (filled($catatanProduksi))
-        <div class="pl-card pl-detail-card">
-            <div class="pl-note-box">
-                <div class="pl-note-icon">
-                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+    <div class="lk-card">
+        <div class="lk-card-head">
+            <h2 class="lk-card-title">Daftar karyawan lembur</h2>
+        </div>
+
+        <div class="lk-table-wrap">
+            <table class="lk-table">
+                <thead>
+                    <tr>
+                        <th style="width: 56px;">No</th>
+                        <th>Karyawan</th>
+                        <th>Jabatan</th>
+                        <th>Jam Lembur</th>
+                        <th>Pekerjaan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($detailList as $item)
+                        @php
+                            $kry = $item->karyawan ?? $item;
+                            $namaKry = $kry?->nama_karyawan
+                                ?? $kry?->nama_lengkap
+                                ?? $kry?->nama
+                                ?? '—';
+                            $jmMulai = substr((string) ($item->jam_mulai ?? $jamMulaiDefault), 0, 5);
+                            $jmSelesai = substr((string) ($item->jam_selesai ?? $jamSelesaiDefault), 0, 5);
+                        @endphp
+                        <tr>
+                            <td>{{ $loop->iteration }}</td>
+                            <td><strong>{{ $namaKry }}</strong></td>
+                            <td>{{ $kry?->jabatan?->nama_jabatan ?? ($kry?->jabatan ?? '—') }}</td>
+                            <td>{{ $jmMulai }} – {{ $jmSelesai }}</td>
+                            <td>{{ $item->pekerjaan ?? ($item->uraian_pekerjaan ?? ($rencana->uraian_pekerjaan ?? '—')) }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" style="text-align: center; color: #6b7280; padding: 18px;">
+                                Belum ada data karyawan lembur.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="lk-card">
+        <div class="lk-card-head">
+            <h2 class="lk-card-title">Alur Persetujuan</h2>
+        </div>
+
+        <div class="lk-stepper">
+            <div class="lk-step">
+                <div class="lk-step-circle done">&#10003;</div>
+                <div class="lk-step-title">Diajukan</div>
+                <div class="lk-step-sub">{{ $namaPengaju }}</div>
+            </div>
+            <div class="lk-step">
+                <div class="lk-step-circle done">&#10003;</div>
+                <div class="lk-step-title">Diperiksa</div>
+                <div class="lk-step-sub">Ka. Produksi · Selesai</div>
+            </div>
+            <div class="lk-step">
+                <div class="lk-step-circle {{ $bisaDiketahui ? 'current' : 'done' }}">
+                    {!! $bisaDiketahui ? '3' : '&#10003;' !!}
                 </div>
-                <div>
-                    <div class="pl-note-title">Catatan Kepala Produksi</div>
-                    <div class="pl-note-text">{{ $catatanProduksi }}</div>
-                </div>
+                <div class="lk-step-title">Diketahui</div>
+                <div class="lk-step-sub">{{ $bisaDiketahui ? 'Menunggu Opr. Manager' : 'Sudah diketahui' }}</div>
+            </div>
+            <div class="lk-step">
+                <div class="lk-step-circle">4</div>
+                <div class="lk-step-title">Keputusan</div>
+                <div class="lk-step-sub">General Manager</div>
             </div>
         </div>
-    @endif
+    </div>
 
-    @if ($bisaTandaiDiketahui && \Illuminate\Support\Facades\Route::has('lembur.ketahui.ketahui'))
-        <form method="POST" action="{{ route('lembur.ketahui.ketahui', $rencana) }}">
-            @csrf
-            <div class="pl-form-actions">
-                <a href="{{ route('lembur.ketahui.index') }}" class="pl-btn pl-btn-sekunder">
-                    <svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-                    Kembali
-                </a>
-                <button type="submit" class="pl-btn pl-btn-oren">
-                    <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-                    Tandai Sudah Diketahui
-                </button>
-            </div>
-        </form>
-    @else
-        <div class="pl-form-actions">
-            <a href="{{ route('lembur.ketahui.index') }}" class="pl-btn pl-btn-sekunder">
-                <svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-                Kembali
-            </a>
-        </div>
-    @endif
-</div>
+    <div class="lk-actions">
+        <a href="{{ route('lembur.ketahui.index') }}" class="lk-btn lk-btn-light">&larr; Kembali</a>
 
-@include('lembur._gaya')
+        @if ($bisaDiketahui)
+            <form method="POST" action="{{ route('lembur.ketahui.tandai', $rencana) }}" style="display: inline;">
+                @csrf
+                <button type="submit" class="lk-btn lk-btn-primary">&#10003; Tandai Sudah Diketahui</button>
+            </form>
+        @endif
+    </div>
 @endsection
