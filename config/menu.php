@@ -27,7 +27,7 @@ return [
             ['label' => 'Pengguna', 'ikon' => 'users', 'rute' => 'admin.pengguna.index', 'pola' => 'admin.pengguna.*'],
             ['label' => 'Data Karyawan', 'ikon' => 'user', 'rute' => 'admin.karyawan.index', 'pola' => 'admin.karyawan.*'],
             ['label' => 'Data Absensi', 'ikon' => 'calendar', 'anak' => [
-                ['label' => 'Rekap Absensi', 'rute' => 'admin.absensi.index', 'pola' => 'admin.absensi.*'],
+                ['label' => 'Rekap Absensi',  'rute' => 'admin.absensi.index', 'pola' => 'admin.absensi.*'],
                 ['label' => 'Verifikasi Absensi', 'rute' => 'admin.verifikasi.index', 'pola' => 'admin.verifikasi.*'],
             ]],
             ['label' => 'Shift Kerja', 'ikon' => 'clock', 'rute' => 'admin.shift.index', 'pola' => 'admin.shift.*'],
@@ -46,8 +46,10 @@ return [
     'petugas_k3' => [
         ['item' => [
             $dashboard,
-            ['label' => 'Riwayat Pelanggaran', 'ikon' => 'clipboard', 'rute' => 'k3.pelanggaran.index', 'pola' => ['k3.pelanggaran.index', 'k3.pelanggaran.edit']],
-            ['label' => 'Rekap Karyawan', 'ikon' => 'users', 'rute' => 'k3.rekap'],
+            ['label' => 'Pelanggaran', 'ikon' => 'clipboard', 'anak' => [
+                ['label' => 'Data Pelanggaran', 'rute' => 'k3.pelanggaran.index', 'pola' => ['k3.pelanggaran.index', 'k3.pelanggaran.edit'],
+                ['label' => 'Rekap Pelanggaran', 'rute' => 'k3.rekap'],
+            ]],
         ]],
         $grupSaya,
     ],
