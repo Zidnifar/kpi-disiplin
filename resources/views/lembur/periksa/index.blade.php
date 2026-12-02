@@ -16,11 +16,6 @@
             'label' => 'Sudah Diperiksa',
             'ikon'  => 'check',
         ],
-        [
-            'angka' => $ringkasan['dikembalikan'] ?? 0,
-            'label' => 'Dikembalikan',
-            'ikon'  => 'x',
-        ],
     ]);
 @endphp
 
@@ -35,8 +30,6 @@
                 <div class="pl-stat-icon">
                     @if (($stat['ikon'] ?? '') === 'check')
                         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
-                    @elseif (($stat['ikon'] ?? '') === 'x')
-                        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                     @else
                         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
                     @endif
@@ -51,9 +44,8 @@
         @include('lembur._filter', [
             'actionUrl' => route('lembur.periksa.index'),
             'opsiStatus' => [
-                'menunggu'     => 'Menunggu pemeriksaan',
-                'diperiksa'    => 'Sudah diperiksa',
-                'dikembalikan' => 'Dikembalikan',
+                'menunggu'  => 'Menunggu pemeriksaan',
+                'diperiksa' => 'Sudah diperiksa',
             ],
         ])
 

@@ -9,6 +9,53 @@ use Illuminate\Support\Facades\DB;
 
 class PemeriksaanController extends Controller
 {
+    public function index(Request $request)
+    {
+        $statusAktif = defined(RencanaLembur::class . '::MENUNGGU_PRODUKSI')
+            ? RencanaLembur::MENUNGGU_PRODUKSI
+            : 'Menunggu Kepala Produksi';
+
+        $statusBerikutnya = defined(RencanaLembur::class . '::MENUNGGU_OPERASIONAL')
+            ? RencanaLembur::MENUNGGU_OPERASIONAL
+            : 'Menunggu Operasional Manager';
+
+        $semua = RencanaLembur::with(['pengaju', 'departemen'])->get();
+
+        $ringkasan = [
+            'menunggu' => $semua->where('status_rencana', $statusAktif)->count(),
+            'diperiksa' => $semua->where('status_rencana', '!=', $statusAktif)->count(),
+        ];
+
+        $query = RencanaLembur::with(['pengaju', 'departemen'])
+            ->orderByDesc('tanggal_pengajuan');
+
+        $filterStatus = $request->input('status');
+        if ($filterStatus === 'menunggu') {
+            $query->where('status_rencana', $statusAktif);
+        } elseif ($filterStatus === 'diperiksa') {
+            $query->where('status_rencana', '!=', $statusAktif);
+        }
+
+        if ($request->filled('cari')) {
+            $cari = trim((string) $request->input('cari'));
+            $query->where(function ($q) use ($cari) {
+                $q->where('no_pengajuan', 'like', "%{$cari}%")
+                    ->orWhere('uraian_pekerjaan', 'like', "%{$cari}%");
+            });
+        }
+
+        $daftar = $query->paginate(10)->withQueryString();
+        $rencanaList = $daftar;
+
+        return view('lembur.periksa.index', compact(
+            'daftar',
+            'rencanaList',
+            'ringkasan',
+            'statusAktif',
+            'statusBerikutnya'
+        ));
+    }
+
     public function show(RencanaLembur $rencana)
     {
         $relasi = ['pengaju', 'departemen'];
