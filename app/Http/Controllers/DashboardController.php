@@ -9,11 +9,13 @@ use App\Models\Departemen;
 use App\Models\HasilKpi;
 use App\Models\Karyawan;
 use App\Models\KesalahanAbsensi;
+use App\Models\PelanggaranKaryawan;
 use App\Models\PeriodePenilaian;
 use App\Models\Pengguna;
 use App\Models\RencanaLembur;
 use App\Services\KpiService;
 use App\Services\LaporanKpiService;
+use App\Services\PelanggaranK3Service;
 use App\Support\Format;
 use Illuminate\Http\Request;
 
@@ -21,12 +23,16 @@ class DashboardController extends Controller
 {
     use DaftarLembur;
 
-    public function index(Request $request, LaporanKpiService $laporan)
+    public function index(Request $request, LaporanKpiService $laporan, PelanggaranK3Service $k3)
     {
         $pengguna = $request->user()->load('karyawan.departemen');
 
         if ($pengguna->role === Pengguna::ROLE_ADMIN) {
             return view('dashboard', $this->dataAdmin($laporan) + ['pengguna' => $pengguna]);
+        }
+
+        if ($pengguna->role === Pengguna::ROLE_PETUGAS_K3) {
+            return view('dashboard._k3', $this->dataPetugasK3($pengguna, $k3) + ['pengguna' => $pengguna]);
         }
 
         if ($pengguna->role === Pengguna::ROLE_GENERAL_MANAGER) {
@@ -50,6 +56,50 @@ class DashboardController extends Controller
         }
 
         return view('dashboard._karyawan', $this->karyawan($pengguna) + ['pengguna' => $pengguna]);
+    }
+
+    /** @return array<string,mixed> */
+    private function dataPetugasK3(Pengguna $pengguna, PelanggaranK3Service $k3): array
+    {
+        $rentang = $k3->rentang();
+        $rekap = $k3->rekapPerKaryawan($rentang['awal'], $rentang['akhir']);
+
+        $dasar = fn () => PelanggaranKaryawan::query()
+            ->where('sumber', PelanggaranKaryawan::SUMBER_K3)
+            ->whereBetween('tanggal_pelanggaran', [$rentang['awal'], $rentang['akhir']]);
+
+        $terbaru = $dasar()->with(['karyawan.departemen', 'indikator'])
+            ->orderByDesc('tanggal_pelanggaran')
+            ->limit(5)
+            ->get();
+
+        // karyawan dengan pengurang terbanyak pada periode ini
+        $teratas = $rekap->sortByDesc('poin')->take(5);
+        $namaKaryawan = Karyawan::with('departemen')->whereIn('id_karyawan', $teratas->keys())->get()->keyBy('id_karyawan');
+        $perhatian = $teratas->map(fn ($r) => [
+            'karyawan' => $namaKaryawan->get($r->id_karyawan),
+            'jumlah' => (int) $r->jumlah,
+            'poin' => (int) $r->poin,
+        ])->filter(fn ($r) => $r['karyawan'] !== null)->values();
+
+        $perIndikator = $k3->rekapPerIndikator($rentang['awal'], $rentang['akhir']);
+        $saya = $pengguna->karyawan;
+
+        return [
+            'periode' => $rentang['periode'],
+            'labelPeriode' => $rentang['periode']?->nama_periode ?? 'Triwulan berjalan',
+            'statistik' => [
+                ['label' => 'Pelanggaran Periode Ini', 'nilai' => $dasar()->count(), 'ikon' => 'alert'],
+                ['label' => 'Karyawan Terdampak', 'nilai' => $rekap->count(), 'ikon' => 'users'],
+                ['label' => 'Total Poin Pengurang', 'nilai' => (int) $rekap->sum('poin'), 'ikon' => 'chart'],
+                ['label' => 'Dicatat oleh Saya', 'nilai' => $dasar()->where('id_pencatat', $pengguna->id_pengguna)->count(), 'ikon' => 'clipboard'],
+            ],
+            'terbaru' => $terbaru,
+            'perhatian' => $perhatian,
+            'perIndikator' => $perIndikator,
+            'maksIndikator' => max(1, collect($perIndikator)->max('jumlah') ?? 0),
+            'jumlahKonfirmasi' => $saya ? $this->jumlahBelumKonfirmasi($saya) : 0,
+        ];
     }
 
     /** @return array<string,mixed> */

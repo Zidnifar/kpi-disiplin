@@ -157,9 +157,11 @@ class LemburService
      *
      * @param array<string,array{jam_mulai_real:string,jam_selesai_real:string,catatan_realisasi?:?string}> $baris kunci = id_detail_lembur
      */
-    public function isiRealisasi(RencanaLembur $rencana, Karyawan $pengisi, array $baris): RencanaLembur
+    public function isiRealisasi(RencanaLembur $rencana, Karyawan $pengisi, array $baris, ?string $catatanUmum = null): RencanaLembur
     {
-        return DB::transaction(function () use ($rencana, $pengisi, $baris) {
+        $catatanUmum = $catatanUmum !== null && trim($catatanUmum) !== '' ? trim($catatanUmum) : null;
+
+        return DB::transaction(function () use ($rencana, $pengisi, $baris, $catatanUmum) {
             $r = RencanaLembur::lockForUpdate()->findOrFail($rencana->id_rencana);
             if (! $r->disetujui()) {
                 throw new DomainException('Realisasi hanya dapat diisi untuk rencana yang sudah disetujui.');
@@ -182,7 +184,7 @@ class LemburService
                     'tanggal_isi' => now(),
                 ]);
             }
-            $r->update(['status_rencana' => RencanaLembur::SELESAI]);
+            $r->update(['status_rencana' => RencanaLembur::SELESAI, 'catatan_realisasi' => $catatanUmum]);
 
             return $r;
         });

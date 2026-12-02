@@ -156,9 +156,12 @@ class AdminTahap3Test extends TestCase
     {
         $this->actingAs($this->admin());
 
+        // token berisi isi file ber-base64; nilai yang bukan base64 (termasuk upaya path traversal) ditolak
         $this->post(route('admin.absensi.proses'), [
             'periode' => '2026-10', 'token' => '../../.env', 'nama_file' => 'x.csv',
-        ])->assertSessionHasErrors('token');
+        ])->assertRedirect(route('admin.absensi.impor'))->assertSessionHas('galat');
+
+        $this->assertSame(0, Absensi::count());
     }
 
     public function test_admin_menetapkan_status_dan_kesalahan_selesai(): void

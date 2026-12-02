@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LaporanKpiController;
+use App\Http\Controllers\K3;
 use App\Http\Controllers\Lembur;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\Saya;
@@ -101,7 +102,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // ------------------------------------------------------------------ FITUR KARYAWAN ("saya") — semua peran yang punya data karyawan
-    Route::middleware('role:karyawan,kepala_unit,kepala_produksi,operasional_manager,general_manager')
+    Route::middleware('role:karyawan,petugas_k3,kepala_unit,kepala_produksi,operasional_manager,general_manager')
         ->prefix('saya')->name('saya.')->group(function () {
             Route::get('kehadiran', [Saya\KehadiranController::class, 'index'])->name('kehadiran');
             Route::get('konfirmasi', [Saya\KonfirmasiController::class, 'index'])->name('konfirmasi');
@@ -115,6 +116,18 @@ Route::middleware('auth')->group(function () {
             Route::get('lembur', [Saya\LemburController::class, 'index'])->name('lembur');
             Route::get('lembur/{rencana}', [Saya\LemburController::class, 'show'])->name('lembur.show');
         });
+
+    // ------------------------------------------------------------------ PETUGAS K3
+    Route::middleware('role:petugas_k3')->prefix('k3')->name('k3.')->group(function () {
+        Route::get('pelanggaran', [K3\PelanggaranController::class, 'index'])->name('pelanggaran.index');
+        Route::get('pelanggaran/catat', [K3\PelanggaranController::class, 'create'])->name('pelanggaran.create');
+        Route::post('pelanggaran', [K3\PelanggaranController::class, 'store'])->name('pelanggaran.store');
+        Route::get('pelanggaran/{pelanggaran}/ubah', [K3\PelanggaranController::class, 'edit'])->name('pelanggaran.edit');
+        Route::put('pelanggaran/{pelanggaran}', [K3\PelanggaranController::class, 'update'])->name('pelanggaran.update');
+        Route::delete('pelanggaran/{pelanggaran}', [K3\PelanggaranController::class, 'destroy'])->name('pelanggaran.destroy');
+
+        Route::get('rekap', [K3\RekapController::class, 'index'])->name('rekap');
+    });
 
     // ------------------------------------------------------------------ KEPALA UNIT
     Route::middleware('role:kepala_unit')->prefix('unit')->name('unit.')->group(function () {

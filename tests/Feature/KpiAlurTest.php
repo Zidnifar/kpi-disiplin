@@ -59,7 +59,7 @@ class KpiAlurTest extends TestCase
         $this->assertNotSame('Tervalidasi', $hasil->fresh()->status_validasi);
 
         // karyawan belum melihat nilai yang belum divalidasi
-        $this->actingAs($akunAndi)->get(route('saya.kpi'))->assertOk()->assertSee('Belum ada nilai tervalidasi');
+        $this->actingAs($akunAndi)->get(route('saya.kpi'))->assertOk()->assertSee('Belum ada hasil KPI yang divalidasi');
 
         // 5. kepala unit memeriksa
         $this->actingAs($akunKepala)->get(route('unit.kpi.pemeriksaan'))->assertOk()->assertSee('Andi Pratama');

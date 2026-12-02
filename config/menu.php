@@ -43,6 +43,16 @@ return [
 
     'karyawan' => [['item' => array_merge([$dashboard], $karyawan)]],
 
+    'petugas_k3' => [
+        ['item' => [
+            $dashboard,
+            ['label' => 'Catat Pelanggaran', 'ikon' => 'alert', 'rute' => 'k3.pelanggaran.create'],
+            ['label' => 'Riwayat Pelanggaran', 'ikon' => 'clipboard', 'rute' => 'k3.pelanggaran.index', 'pola' => ['k3.pelanggaran.index', 'k3.pelanggaran.edit']],
+            ['label' => 'Rekap Karyawan', 'ikon' => 'users', 'rute' => 'k3.rekap'],
+        ]],
+        $grupSaya,
+    ],
+
     'kepala_unit' => [
         ['item' => [
             $dashboard,

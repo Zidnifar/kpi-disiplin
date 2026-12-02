@@ -22,6 +22,18 @@ final class Format
         return $tanggal ? Carbon::parse($tanggal)->translatedFormat('d M Y') : '—';
     }
 
+    /** Tanggal ringkas untuk label sempit: "5 Okt" (tahun berjalan) atau "5 Okt 2025" (tahun lain). */
+    public static function tanggalPendek(mixed $tanggal): string
+    {
+        if (! $tanggal) {
+            return '—';
+        }
+
+        $t = Carbon::parse($tanggal);
+
+        return $t->translatedFormat($t->isCurrentYear() ? 'j M' : 'j M Y');
+    }
+
     public static function bulan(mixed $tanggal): string
     {
         return $tanggal ? Carbon::parse($tanggal)->translatedFormat('F Y') : '—';
@@ -74,6 +86,17 @@ final class Format
             str_contains($s, 'hadir'), str_contains($s, 'sangat baik'), str_contains($s, 'diperiksa'),
             str_contains($s, 'diketahui') => 'lencana-hijau',
             default => 'lencana-abu',
+        };
+    }
+
+    /** Kelas CSS tingkat keparahan indikator K3 / surat peringatan (1 ringan ... 4 paling berat). */
+    public static function kelasKeparahanK3(string $kode): string
+    {
+        return match ($kode) {
+            'SP1' => 'k3-sev-2',
+            'SP2' => 'k3-sev-3',
+            'SP3', 'SPPT' => 'k3-sev-4',
+            default => 'k3-sev-1', // PKK3, ST
         };
     }
 

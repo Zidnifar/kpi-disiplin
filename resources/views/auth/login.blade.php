@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Masuk · KPI Kedisiplinan</title>
+    <title>Masuk · {{ config('sistem.nama') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -238,6 +238,57 @@
             color: #7b8aa5; 
         }
 
+        /* hiasan latar: dua kelompok cincin tipis dan satu sebaran titik; sengaja samar agar kartu tetap jadi fokus */
+        .bg-dekor {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .bg-cincin {
+            position: absolute;
+            border-radius: 50%;
+            border: 1.5px solid;
+        }
+        .bg-cincin::before, .bg-cincin::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            border: 1.5px solid;
+        }
+        .bg-cincin::before { inset: 52px; }
+        .bg-cincin::after { inset: 104px; }
+        .bg-cincin-biru {
+            width: 560px;
+            height: 560px;
+            right: -200px;
+            top: -220px;
+            border-color: rgba(47, 95, 168, .16);
+            background: radial-gradient(circle, rgba(47, 95, 168, .07) 0%, transparent 68%);
+        }
+        .bg-cincin-biru::before { border-color: rgba(47, 95, 168, .11); }
+        .bg-cincin-biru::after { border-color: rgba(47, 95, 168, .07); }
+        .bg-cincin-oranye {
+            width: 460px;
+            height: 460px;
+            left: -170px;
+            bottom: -190px;
+            border-color: rgba(255, 148, 28, .28);
+            background: radial-gradient(circle, rgba(255, 148, 28, .09) 0%, transparent 68%);
+        }
+        .bg-cincin-oranye::before { border-color: rgba(255, 148, 28, .18); }
+        .bg-cincin-oranye::after { border-color: rgba(255, 148, 28, .10); }
+        .bg-titik {
+            position: absolute;
+            right: 6%;
+            bottom: 10%;
+        }
+        .login-wrapper {
+            position: relative;
+            z-index: 1;
+        }
+
         @media (max-width: 700px) {
             .login-wrapper { 
                 grid-template-columns: 1fr; 
@@ -258,16 +309,35 @@
                 height: 56px; 
                 object-fit: contain; 
             }
+            .bg-titik { display: none; }
+            .bg-cincin-biru { width: 360px; height: 360px; right: -170px; top: -170px; }
+            .bg-cincin-oranye { width: 300px; height: 300px; left: -150px; bottom: -150px; }
+            .bg-cincin::before { inset: 36px; }
+            .bg-cincin::after { inset: 72px; }
         }
     </style>
 </head>
 <body class="halaman-login">
 
+<div class="bg-dekor" aria-hidden="true">
+    <span class="bg-cincin bg-cincin-biru"></span>
+    <span class="bg-cincin bg-cincin-oranye"></span>
+    <svg class="bg-titik" width="132" height="132" viewBox="0 0 132 132" focusable="false">
+        <defs>
+            <pattern id="pola-titik" width="22" height="22" patternUnits="userSpaceOnUse">
+                <circle cx="3" cy="3" r="2.2" fill="rgba(47, 95, 168, .22)"/>
+            </pattern>
+        </defs>
+        <rect width="132" height="132" fill="url(#pola-titik)"/>
+    </svg>
+</div>
+
 <div class="login-wrapper">
     <aside class="login-sidebar">
         <div class="brand">
             <img src="{{ asset('images/logo.png') }}" alt="Logo PT. Intanwijaya" onerror="this.remove();">
-            <h1>KPI Kedisiplinan</h1>
+            <h1>{{ config('sistem.nama') }}</h1>
+            <p>{{ config('sistem.nama_panjang') }}</p>
         </div>
         <p class="tagline">Bersama membangun disiplin untuk kinerja yang lebih baik.</p>
     </aside>

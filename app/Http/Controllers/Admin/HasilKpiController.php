@@ -118,13 +118,16 @@ class HasilKpiController extends Controller
 
     public function kembalikan(Request $request, HasilKpi $hasil, KpiService $kpi): RedirectResponse
     {
-        $data = $request->validate(['catatan_validasi' => ['nullable', 'string', 'max:500']]);
+        $data = $request->validate(
+            ['catatan_validasi' => ['required', 'string', 'max:500']],
+            ['catatan_validasi.required' => 'Catatan wajib diisi bila hasil dikembalikan, supaya jelas apa yang perlu diperbaiki.']
+        );
 
         if ($hasil->status_validasi === KpiService::VALIDASI_OK) {
             return back()->with('galat', 'Hasil yang sudah tervalidasi tidak dapat dikembalikan dari sini.');
         }
 
-        $kpi->kembalikan($hasil->id_hasil, $request->user()->id_pengguna, $data['catatan_validasi'] ?? 'Dikembalikan untuk dihitung ulang.');
+        $kpi->kembalikan($hasil->id_hasil, $request->user()->id_pengguna, $data['catatan_validasi']);
 
         return redirect()->route('admin.kpi.hasil.index', ['periode' => $hasil->id_periode])
             ->with('sukses', 'Hasil dikembalikan. Hitung ulang periode ini setelah data diperbaiki.');

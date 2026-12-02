@@ -16,14 +16,19 @@ class DashboardPeranTest extends TestCase
         $dept = $this->dept();
 
         $this->actingAs($this->akun(Pengguna::ROLE_ADMIN, null, 'admin_uji'))
-            ->get(route('dashboard'))->assertOk()->assertSee('Selamat datang')->assertSee('Perlu Tindakan');
+            ->get(route('dashboard'))->assertOk()->assertViewIs('dashboard')->assertSee('Perlu Tindakan');
 
+        // setiap peran mendapat dashboard-nya sendiri
         foreach ([
-            Pengguna::ROLE_KARYAWAN, Pengguna::ROLE_KEPALA_UNIT, Pengguna::ROLE_KEPALA_PRODUKSI,
-            Pengguna::ROLE_OPERASIONAL_MANAGER, Pengguna::ROLE_GENERAL_MANAGER,
-        ] as $peran) {
+            Pengguna::ROLE_KARYAWAN => 'dashboard._karyawan',
+            Pengguna::ROLE_PETUGAS_K3 => 'dashboard._k3',
+            Pengguna::ROLE_KEPALA_UNIT => 'dashboard._unit',
+            Pengguna::ROLE_KEPALA_PRODUKSI => 'dashboard._produksi',
+            Pengguna::ROLE_OPERASIONAL_MANAGER => 'dashboard._operasional',
+            Pengguna::ROLE_GENERAL_MANAGER => 'dashboard._gm',
+        ] as $peran => $view) {
             $akun = $this->akun($peran, $this->karyawan($dept, 'Orang ' . $peran));
-            $this->actingAs($akun)->get(route('dashboard'))->assertOk()->assertSee('Selamat datang');
+            $this->actingAs($akun)->get(route('dashboard'))->assertOk()->assertViewIs($view);
         }
     }
 
@@ -34,6 +39,6 @@ class DashboardPeranTest extends TestCase
         $a = $this->absensi($k, $this->impor($admin), '2026-10-05', null, null, 'Perlu Dicek');
         $this->kesalahan($a, 'Jam masuk kosong');
 
-        $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('Kesalahan absensi belum diperbaiki');
+        $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertViewHas('belumDikonfirmasi', 1);
     }
 }

@@ -3,6 +3,9 @@
 @section('judul', 'Hasil KPI')
 
 @section('isi')
+@error('catatan_validasi')
+    <div class="alert alert-galat">{{ $message }}</div>
+@enderror
 @if (! $periode)
     <div class="kpi-card">
         <p style="margin:0; color:#667085;">Belum ada periode penilaian. <a href="{{ route('admin.kpi.periode.create') }}">Buat periode</a> lebih dulu.</p>
@@ -284,9 +287,13 @@
                         @endif
                         <form method="POST" action="{{ route('admin.kpi.hasil.validasi', $h) }}">
                             @csrf
+                            <div class="km-field">
+                                <label>Catatan (wajib bila dikembalikan)</label>
+                                <textarea name="catatan_validasi" rows="2" maxlength="500" placeholder="Tulis alasan hasil dikembalikan..."></textarea>
+                            </div>
                             <div class="km-aksi">
                                 <button type="button" class="km-btn km-btn-abu" onclick="tutupModalRincian()">Tutup</button>
-                                <button type="submit" formaction="{{ route('admin.kpi.hasil.kembalikan', $h) }}" class="km-btn km-btn-merah" onclick="return confirm('Kembalikan hasil ini untuk dihitung ulang?')">Kembalikan untuk dihitung ulang</button>
+                                <button type="submit" formaction="{{ route('admin.kpi.hasil.kembalikan', $h) }}" class="km-btn km-btn-merah" onclick="return kembalikanHasil(this)">Kembalikan untuk dihitung ulang</button>
                                 <button type="submit" class="km-btn km-btn-oranye" @disabled($belumDiperiksa)>Validasi hasil</button>
                             </div>
                         </form>
@@ -757,6 +764,10 @@
     font-size: 13px; 
     margin-bottom: 12px; 
 }
+.km-field { margin-top: 12px; }
+.km-field label { display: block; font-size: 13px; font-weight: 600; color: #344054; margin-bottom: 6px; }
+.km-field textarea { width: 100%; min-height: 64px; padding: 10px 14px; border: 1px solid #d0dbea; border-radius: 10px; font-size: 14px; font-family: inherit; resize: vertical; box-sizing: border-box; outline: none; }
+.km-field textarea:focus { border-color: #ff941c; }
 .km-aksi { 
     display: flex; 
     justify-content: flex-end; 
@@ -890,6 +901,17 @@
         let tersimpan = LEBAR_AWAL_RINCIAN;
         try { tersimpan = parseInt(localStorage.getItem('kpi-lebar-modal-px'), 10) || LEBAR_AWAL_RINCIAN; } catch (e) {}
         terapkanLebarRincian(tersimpan);
+    }
+
+    // Mengembalikan hasil wajib disertai catatan; server juga memeriksa hal yang sama.
+    function kembalikanHasil(tombol) {
+        const isian = tombol.form.elements['catatan_validasi'];
+        if (!isian || isian.value.trim() === '') {
+            alert('Isi catatan lebih dulu: alasan hasil dikembalikan wajib dituliskan.');
+            if (isian) isian.focus();
+            return false;
+        }
+        return confirm('Kembalikan hasil ini untuk dihitung ulang?');
     }
 
     function tutupModalRincian() {

@@ -1,4 +1,6 @@
-# Sistem KPI Kedisiplinan, Absensi, dan Lembur — Tahap 1 (Laravel)
+# SIPEKA — Sistem KPI Kedisiplinan
+
+Aplikasi absensi, penilaian KPI kedisiplinan, dan lembur berbasis Laravel — Tahap 1.
 
 Tahap 1 berisi bagian yang paling berisiko: struktur database, model, aturan absensi, perhitungan KPI,
 impor absensi, dan peran. Halaman (login, dashboard, form) dibuat di tahap berikutnya.
@@ -7,6 +9,12 @@ impor absensi, dan peran. Halaman (login, dashboard, form) dibuat di tahap berik
 >
 > **Status:** kode ini ditulis tanpa bisa dijalankan (lingkungan penyusun tidak punya PHP).
 > Jalankan `php artisan test` dan `php artisan migrate --seed` lebih dulu dan laporkan error bila ada.
+
+> **Nama sistem:** SIPEKA (singkatan dari Sistem KPI Kedisiplinan). Nama hanya ditulis di satu tempat, yaitu
+> `config/sistem.php`, dan dipakai oleh halaman login, sidebar, judul tab browser, serta halaman cetak laporan.
+> Untuk menggantinya, ubah nilai di berkas itu lalu jalankan `php artisan config:clear`.
+> Jangan mengubah `APP_NAME` untuk keperluan ini: nama cookie sesi dan prefix cache diturunkan darinya,
+> sehingga semua pengguna akan terpaksa login ulang.
 
 ## 1. Pemasangan
 

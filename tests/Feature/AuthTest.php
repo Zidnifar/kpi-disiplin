@@ -67,7 +67,7 @@ class AuthTest extends TestCase
         $this->actingAs($this->buatPengguna())
             ->get('/dashboard')
             ->assertOk()
-            ->assertSee('Selamat datang');
+            ->assertViewHas('pengguna');
     }
 
     public function test_logout_mengeluarkan_pengguna(): void

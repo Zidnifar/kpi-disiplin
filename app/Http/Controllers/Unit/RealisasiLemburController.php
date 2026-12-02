@@ -55,6 +55,7 @@ class RealisasiLemburController extends Controller
             'baris.*.jam_mulai_real' => ['required', 'date_format:H:i'],
             'baris.*.jam_selesai_real' => ['required', 'date_format:H:i'],
             'baris.*.catatan_realisasi' => ['nullable', 'string', 'max:255'],
+            'catatan_realisasi_umum' => ['nullable', 'string', 'max:1000'],
         ], [
             'baris.*.jam_mulai_real.required' => 'Isi jam mulai untuk semua karyawan.',
             'baris.*.jam_selesai_real.required' => 'Isi jam selesai untuk semua karyawan.',
@@ -63,7 +64,7 @@ class RealisasiLemburController extends Controller
         ]);
 
         try {
-            $layanan->isiRealisasi($rencana, $this->karyawanSaya(), $data['baris']);
+            $layanan->isiRealisasi($rencana, $this->karyawanSaya(), $data['baris'], $data['catatan_realisasi_umum'] ?? null);
         } catch (DomainException $e) {
             return back()->withInput()->with('galat', $e->getMessage());
         }

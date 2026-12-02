@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('judul', 'Dashboard') · KPI Kedisiplinan</title>
+    <title>@yield('judul', 'Dashboard') · {{ config('sistem.nama') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
     <link rel="stylesheet" href="{{ asset('css/kpi.css') }}">
 </head>
@@ -17,10 +17,10 @@
     <aside class="sidebar">
         <div class="brand">
             <div class="brand-logo brand-logo-gambar">
-                <img src="{{ asset('images/logo.png') }}" alt="Logo PT. Intanwijaya" onerror="this.parentNode.textContent='KPI'">
+                <img src="{{ asset('images/logo.png') }}" alt="Logo PT. Intanwijaya" onerror="this.parentNode.textContent='{{ config('sistem.inisial') }}'">
             </div>
-            <div class="brand-teks">
-                <strong>KPI Kedisiplinan</strong>
+            <div class="brand-teks" title="{{ config('sistem.nama_panjang') }}">
+                <strong>{{ config('sistem.nama') }}</strong>
                 <span>PT. Intanwijaya Internasional Tbk.</span>
             </div>
         </div>

@@ -18,6 +18,7 @@ class PenggunaController extends Controller
     public const PERAN = [
         Pengguna::ROLE_ADMIN => 'Administrator',
         Pengguna::ROLE_KARYAWAN => 'Karyawan',
+        Pengguna::ROLE_PETUGAS_K3 => 'Petugas K3',
         Pengguna::ROLE_KEPALA_UNIT => 'Kepala Unit',
         Pengguna::ROLE_KEPALA_PRODUKSI => 'Kepala Produksi',
         Pengguna::ROLE_OPERASIONAL_MANAGER => 'Operasional Manager',

@@ -7,7 +7,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 
 /**
  * Akun login. Peran (role) menentukan hak akses:
- * admin | karyawan | kepala_unit | kepala_produksi | operasional_manager | general_manager
+ * admin | karyawan | petugas_k3 | kepala_unit | kepala_produksi | operasional_manager | general_manager
  */
 class Pengguna extends Authenticatable
 {
@@ -15,6 +15,7 @@ class Pengguna extends Authenticatable
 
     public const ROLE_ADMIN = 'admin';
     public const ROLE_KARYAWAN = 'karyawan';
+    public const ROLE_PETUGAS_K3 = 'petugas_k3';
     public const ROLE_KEPALA_UNIT = 'kepala_unit';
     public const ROLE_KEPALA_PRODUKSI = 'kepala_produksi';
     public const ROLE_OPERASIONAL_MANAGER = 'operasional_manager';
@@ -49,6 +50,7 @@ class Pengguna extends Authenticatable
         return match ($this->role) {
             self::ROLE_ADMIN => 'Administrator',
             self::ROLE_KARYAWAN => 'Karyawan',
+            self::ROLE_PETUGAS_K3 => 'Petugas K3',
             self::ROLE_KEPALA_UNIT => 'Kepala Unit',
             self::ROLE_KEPALA_PRODUKSI => 'Kepala Produksi',
             self::ROLE_OPERASIONAL_MANAGER => 'Operasional Manager',

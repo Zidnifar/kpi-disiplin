@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('judul', 'Laporan') · KPI Kedisiplinan</title>
+    <title>@yield('judul', 'Laporan') · {{ config('sistem.nama') }}</title>
     <link rel="stylesheet" href="{{ asset('css/kpi.css') }}">
 </head>
 <body class="halaman-cetak">
