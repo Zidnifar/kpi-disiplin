@@ -32,12 +32,15 @@
                     ? $koleksiDaftar->firstItem() + $idx
                     : $idx + 1;
 
-                $namaPengaju = $r->pengaju->nama_lengkap
-                    ?? $r->pengaju->nama
-                    ?? $r->pengaju->karyawan->nama_lengkap
+                $namaPengaju = $r->pengaju?->nama_karyawan
+                    ?? $r->pengaju?->karyawan?->nama_karyawan
+                    ?? $r->karyawan?->nama_karyawan
+                    ?? $r->pengaju?->nama_lengkap
+                    ?? $r->pengaju?->nama
+                    ?? $r->pengaju?->karyawan?->nama_lengkap
                     ?? '—';
 
-                $namaUnit = $r->departemen->nama_dept ?? '—';
+                $namaUnit = $r->departemen?->nama_dept ?? '—';
 
                 $jumlahKaryawan = method_exists($r, 'detail')
                     ? $r->detail->count()

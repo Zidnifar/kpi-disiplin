@@ -18,7 +18,8 @@ class KetahuiController extends Controller
 
     public function index(Request $request)
     {
-        $dasar = fn () => RencanaLembur::whereHas('persetujuan', fn ($q) => $q->where('tahap', 'periksa')->where('status_persetujuan', 'Diperiksa'));
+        $dasar = fn () => RencanaLembur::with(['pengaju', 'departemen', 'detail'])
+            ->whereHas('persetujuan', fn ($q) => $q->where('tahap', 'periksa')->where('status_persetujuan', 'Diperiksa'));
 
         $ringkasan = [
             'menunggu' => $dasar()->where('status_rencana', RencanaLembur::MENUNGGU_OPERASIONAL)->count(),
@@ -26,7 +27,9 @@ class KetahuiController extends Controller
             'bulanIni' => $dasar()->whereBetween('tanggal_lembur', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])->count(),
         ];
 
-        $query = $this->filterLembur($dasar(), $request);
+        $query = $this->filterLembur($dasar(), $request)
+            ->with(['pengaju', 'departemen', 'detail']);
+
         match ($request->input('status')) {
             'menunggu' => $query->where('status_rencana', RencanaLembur::MENUNGGU_OPERASIONAL),
             'diketahui' => $query->whereHas('persetujuan', fn ($q) => $q->where('tahap', 'ketahui')),
@@ -44,7 +47,10 @@ class KetahuiController extends Controller
     {
         $this->pastikanSudahDiperiksa($rencana);
 
-        return view('lembur.ketahui.show', ['rencana' => $this->muatDetailLembur($rencana)]);
+        $detail = $this->muatDetailLembur($rencana);
+        $detail->loadMissing(['pengaju', 'departemen', 'detail.karyawan', 'persetujuan.pengguna.karyawan']);
+
+        return view('lembur.ketahui.show', ['rencana' => $detail]);
     }
 
     public function tandai(Request $request, RencanaLembur $rencana, LemburService $layanan): RedirectResponse
