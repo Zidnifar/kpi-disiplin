@@ -85,7 +85,6 @@
                         </li>
                     @endforeach
                 </ul>
-                <span class="k3-bantuan" style="margin-top:14px">Nilai awal 100 per triwulan. Bobot poin diatur admin di Pengaturan KPI.</span>
             </div>
         </div>
     </div>
