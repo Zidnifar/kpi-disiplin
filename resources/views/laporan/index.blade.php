@@ -1,12 +1,18 @@
 @extends('layouts.app')
 
-@section('judul', 'Laporan KPI')
+@section('judul', 'Hasil KPI')
 
 @section('isi')
     @if (! $pilihan)
         <div class="kartu"><p class="redup">Belum ada periode penilaian, jadi laporan belum bisa dibuat.</p></div>
     @else
         @php $parameter = array_filter(['semester' => $pilihan['nilai'], 'dept' => $unit ? null : $idDept]); @endphp
+
+        <nav class="lap-breadcrumb" aria-label="Breadcrumb">
+            <a href="{{ route($awalan . '.kpi.hasil.index') }}">Hasil KPI</a>
+            <span>/</span>
+            <strong>Laporan KPI</strong>
+        </nav>
 
         <div class="kartu">
             <h2>Filter Laporan</h2>
@@ -42,3 +48,28 @@
         </div>
     @endif
 @endsection
+
+<style>
+.lap-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #6b7280;
+    margin-bottom: 14px;
+}
+
+.lap-breadcrumb a {
+    color: #6b7280;
+    text-decoration: none;
+}
+
+.lap-breadcrumb a:hover {
+    color: #ff941c;
+}
+
+.lap-breadcrumb strong {
+    color: #111827;
+    font-weight: 600;
+}
+</style>

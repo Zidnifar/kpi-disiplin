@@ -49,24 +49,6 @@
 .lap-blok:last-child {
     margin-bottom: 0;
 }
-.lap-judul-tengah {
-    text-align: center;
-    margin-bottom: 12px;
-}
-.lap-judul-tengah h3 {
-    margin: 0 0 2px;
-    font-size: 15px;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: #111827;
-}
-.lap-judul-tengah p {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: #111827;
-}
 .lap-meta-bar {
     display: flex;
     justify-content: space-between;
@@ -74,7 +56,7 @@
     flex-wrap: wrap;
     font-size: 12.5px;
     color: #4b5563;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
 }
 .lap-scroll {
     width: 100%;
@@ -132,16 +114,10 @@
 <div class="lap-wrap">
     <div class="lap-meta-bar">
         <span><strong>Unit / Departemen:</strong> {{ $namaDept ?? '—' }}</span>
-        <span><strong>Periode:</strong> {{ $pilihan['label'] ?? ($labelSemester . ' ' . $tahunLaporan) }}</span>
+        <span><strong>Periode:</strong> {{ $pilihan['label'] ?? ($labelSemester . ' ' . $tahunLaporan) }} · {{ $subjudulKriteria }}</span>
     </div>
 
-    <!-- Bagian 1: Rekap Penilaian KPI Kedisiplinan -->
     <section class="lap-blok">
-        <div class="lap-judul-tengah">
-            <h3>REKAP PENILAIAN KPI KEDISIPLINAN {{ $labelSemester }}</h3>
-            <p>{{ $subjudulKriteria }}</p>
-        </div>
-
         <div class="lap-scroll">
             <table class="lap-grid">
                 <thead>
@@ -187,11 +163,10 @@
         </div>
     </section>
 
-    <!-- Bagian 2: Rekap Total Penilaian Akhir KPI Individu -->
     <section class="lap-blok lap-page-break">
-        <div class="lap-judul-tengah">
-            <h3>REKAP TOTAL PENILAIAN AKHIR KPI INDIVIDU {{ $labelSemester }} TAHUN {{ $tahunLaporan }}</h3>
-            <p>{{ $subjudulAkhir }}</p>
+        <div class="lap-meta-bar">
+            <span><strong>Rekap Total Penilaian Akhir KPI Individu</strong></span>
+            <span><strong>Periode:</strong> {{ $pilihan['label'] ?? ($labelSemester . ' ' . $tahunLaporan) }} · {{ $subjudulAkhir }}</span>
         </div>
 
         <div class="lap-scroll">
