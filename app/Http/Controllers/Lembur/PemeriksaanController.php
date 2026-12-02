@@ -1,12 +1,13 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Lembur;
 
+use App\Http\Controllers\Controller;
 use App\Models\RencanaLembur;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-class PemeriksaanLemburController extends Controller
+class PemeriksaanController extends Controller
 {
     public function show(RencanaLembur $rencana)
     {
