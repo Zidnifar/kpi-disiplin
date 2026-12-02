@@ -46,8 +46,10 @@ return [
     'petugas_k3' => [
         ['item' => [
             $dashboard,
-            ['label' => 'Data Pelanggaran', 'ikon' => 'clipboard', 'rute' => 'k3.pelanggaran.index', 'pola' => ['k3.pelanggaran.index', 'k3.pelanggaran.edit']],
-            ['label' => 'Rekap Pelanggaran', 'ikon' => 'users', 'rute' => 'k3.rekap'],
+            ['label' => 'Data Pelanggaran', 'ikon' => 'clipboard', 'anak' => [
+                ['label' => 'Data Pelanggaran', 'rute' => 'k3.pelanggaran.index', 'pola' => ['k3.pelanggaran.index', 'k3.pelanggaran.edit']],
+                ['label' => 'Rekap Pelanggaran', 'rute' => 'k3.rekap'],
+            ]],
         ]],
         $grupSaya,
     ],
@@ -58,7 +60,7 @@ return [
             ['label' => 'Data Karyawan', 'ikon' => 'users', 'rute' => 'unit.karyawan.index', 'pola' => 'unit.karyawan.*'],
             ['label' => 'Rekap Kehadiran Unit', 'ikon' => 'calendar', 'rute' => 'unit.kehadiran'],
             ['label' => 'KPI', 'ikon' => 'chart', 'anak' => [
-                ['label' => 'Pemeriksaan KPI', 'ikon' => 'clipboard', 'rute' => 'unit.kpi.pemeriksaan', 'pola' => 'unit.kpi.pemeriksaan.*'],
+                ['label' => 'Pemeriksaan KPI', 'rute' => 'unit.kpi.pemeriksaan', 'pola' => 'unit.kpi.pemeriksaan.*'],
                 ['label' => 'Nilai KPI', 'rute' => 'unit.kpi.nilai', 'pola' => 'unit.kpi.nilai*'],
             ]],
             ['label' => 'Lembur', 'ikon' => 'clock', 'anak' => [
