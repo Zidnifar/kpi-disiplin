@@ -29,10 +29,6 @@ class LaporanKpiService
             ->get()
             ->keyBy('id_karyawan');
 
-        $periodeList = PeriodePenilaian::where('tahun', $tahun)
-            ->whereIn('triwulan', [$tw1, $tw2])
-            ->get();
-
         $pelanggaranPerKaryawan = PelanggaranKaryawan::with('indikator')
             ->whereHas('indikator', fn ($q) => $q->where('status_indikator', 'Aktif'))
             ->whereBetween('tanggal_pelanggaran', [
@@ -82,22 +78,8 @@ class LaporanKpiService
             foreach ($bulanSemester as $noBln => $singkatBln) {
                 $twTerkait = $noBln <= 3 ? 1 : ($noBln <= 6 ? 2 : ($noBln <= 9 ? 3 : 4));
                 $hasilTwTerkait = $milik->first(fn (HasilKpi $h) => (int) $h->periode->triwulan === $twTerkait);
-                $periodeTwTerkait = $periodeList->first(fn (PeriodePenilaian $p) => (int) $p->triwulan === $twTerkait);
 
-                $adaPenilaianBulan = false;
-                if ($hasilTwTerkait) {
-                    if (isset($adaKejadianBulan[$noBln])) {
-                        $adaPenilaianBulan = true;
-                    } elseif ($periodeTwTerkait && $periodeTwTerkait->tanggal_mulai && $periodeTwTerkait->tanggal_selesai) {
-                        $blnMulai = (int) $periodeTwTerkait->tanggal_mulai->format('n');
-                        $blnSelesai = (int) $periodeTwTerkait->tanggal_selesai->format('n');
-                        $adaPenilaianBulan = $noBln >= $blnMulai && $noBln <= $blnSelesai;
-                    } else {
-                        $adaPenilaianBulan = true;
-                    }
-                }
-
-                if (! $adaPenilaianBulan) {
+                if (! $hasilTwTerkait || ! isset($adaKejadianBulan[$noBln])) {
                     $nilaiBln = null;
                 } else {
                     $nilaiBln = max(0, (float) KpiCalculator::nilaiTriwulan($pengurangBulan[$noBln] ?? 0));
