@@ -6,11 +6,6 @@
 @section('isi')
 @include('k3._gaya')
 <div class="k3-page">
-    <div style="margin-bottom:18px">
-        <h2 style="font-size:22px;font-weight:700;margin:0 0 4px">Halo, {{ $pengguna->namaTampil() }}</h2>
-        <p style="font-size:13px;color:#667085;margin:0">Ringkasan pelanggaran K3 dan surat peringatan · {{ $labelPeriode }}</p>
-    </div>
-
     <section class="k3-stats">
         @foreach ($statistik as $s)
             <div class="k3-card k3-stat">
