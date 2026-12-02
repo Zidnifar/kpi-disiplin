@@ -10,10 +10,6 @@ use App\Support\Format;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
-/**
- * Laporan KPI per semester, dipakai admin (semua departemen) dan kepala unit (hanya departemennya).
- * Cakupan departemen kepala unit ditentukan di server dan tidak bisa diubah lewat parameter.
- */
 class LaporanKpiController extends Controller
 {
     public function index(Request $request, LaporanKpiService $laporan)
@@ -72,7 +68,6 @@ class LaporanKpiController extends Controller
 
         $barisList = collect($k['data']['baris'] ?? []);
 
-        // Sheet 1: Rekap Penilaian KPI Kedisiplinan
         $barisKriteria = [];
         foreach ($barisList as $i => $r) {
             $rekapKriteria = $r['kriteria'] ?? ($r['detail_kriteria'] ?? []);
@@ -88,7 +83,6 @@ class LaporanKpiController extends Controller
             $barisKriteria[] = $baris;
         }
 
-        // Sheet 2: Rekap Total Penilaian Akhir KPI Individu
         $periodeHeaders = array_map(fn ($bln) => "{$bln}-{$tahunSingkat}", $bulanList);
         $barisAkhir = [];
         foreach ($barisList as $i => $r) {
@@ -154,7 +148,6 @@ class LaporanKpiController extends Controller
         }, $nama, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
 
-    /** @return array<string,mixed> */
     private function konteks(Request $request, LaporanKpiService $laporan): array
     {
         $pengguna = $request->user();

@@ -6,6 +6,7 @@ use App\Domain\Kpi\KpiCalculator;
 use App\Models\HasilKpi;
 use App\Models\Karyawan;
 use App\Models\NilaiSemester;
+use App\Models\PelanggaranKaryawan;
 use App\Models\PeriodePenilaian;
 use App\Models\PredikatNilai;
 use Illuminate\Support\Str;
@@ -27,6 +28,19 @@ class LaporanKpiService
             ->where('semester', $semester)
             ->get()
             ->keyBy('id_karyawan');
+
+        $periodeList = PeriodePenilaian::where('tahun', $tahun)
+            ->whereIn('triwulan', [$tw1, $tw2])
+            ->get();
+
+        $pelanggaranPerKaryawan = PelanggaranKaryawan::with('indikator')
+            ->whereHas('indikator', fn ($q) => $q->where('status_indikator', 'Aktif'))
+            ->whereBetween('tanggal_pelanggaran', [
+                $semester === 1 ? "{$tahun}-01-01" : "{$tahun}-07-01",
+                $semester === 1 ? "{$tahun}-06-30" : "{$tahun}-12-31",
+            ])
+            ->get()
+            ->groupBy('id_karyawan');
 
         $bulanSemester = $semester === 1
             ? [1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun']
@@ -50,13 +64,48 @@ class LaporanKpiService
                 }
             }
 
+            $kejadianKaryawan = $pelanggaranPerKaryawan->get($k->id_karyawan, collect());
+            $pengurangBulan = [];
+            $adaKejadianBulan = [];
+
+            foreach ($kejadianKaryawan as $kejadian) {
+                if (! $kejadian->tanggal_pelanggaran) {
+                    continue;
+                }
+                $blnAngka = (int) $kejadian->tanggal_pelanggaran->format('n');
+                $bobot = (int) ($kejadian->indikator->bobot_poin ?? 0);
+                $pengurangBulan[$blnAngka] = ($pengurangBulan[$blnAngka] ?? 0) + $bobot;
+                $adaKejadianBulan[$blnAngka] = true;
+            }
+
             $bulanan = [];
             foreach ($bulanSemester as $noBln => $singkatBln) {
                 $twTerkait = $noBln <= 3 ? 1 : ($noBln <= 6 ? 2 : ($noBln <= 9 ? 3 : 4));
-                $nilaiTwBln = $ambil($twTerkait);
-                $bulanan[$noBln] = $nilaiTwBln;
-                $bulanan[strtolower($singkatBln)] = $nilaiTwBln;
-                $bulanan["{$singkatBln}-{$tahunSingkat}"] = $nilaiTwBln;
+                $hasilTwTerkait = $milik->first(fn (HasilKpi $h) => (int) $h->periode->triwulan === $twTerkait);
+                $periodeTwTerkait = $periodeList->first(fn (PeriodePenilaian $p) => (int) $p->triwulan === $twTerkait);
+
+                $adaPenilaianBulan = false;
+                if ($hasilTwTerkait) {
+                    if (isset($adaKejadianBulan[$noBln])) {
+                        $adaPenilaianBulan = true;
+                    } elseif ($periodeTwTerkait && $periodeTwTerkait->tanggal_mulai && $periodeTwTerkait->tanggal_selesai) {
+                        $blnMulai = (int) $periodeTwTerkait->tanggal_mulai->format('n');
+                        $blnSelesai = (int) $periodeTwTerkait->tanggal_selesai->format('n');
+                        $adaPenilaianBulan = $noBln >= $blnMulai && $noBln <= $blnSelesai;
+                    } else {
+                        $adaPenilaianBulan = true;
+                    }
+                }
+
+                if (! $adaPenilaianBulan) {
+                    $nilaiBln = null;
+                } else {
+                    $nilaiBln = max(0, (float) KpiCalculator::nilaiTriwulan($pengurangBulan[$noBln] ?? 0));
+                }
+
+                $bulanan[$noBln] = $nilaiBln;
+                $bulanan[strtolower($singkatBln)] = $nilaiBln;
+                $bulanan["{$singkatBln}-{$tahunSingkat}"] = $nilaiBln;
             }
 
             $rekapKriteria = [];
@@ -73,6 +122,19 @@ class LaporanKpiService
                     if ($kodeIndikator !== '') {
                         $rekapKriteria[$kodeIndikator] = ($rekapKriteria[$kodeIndikator] ?? 0) + $frekuensi;
                         $rekapKriteria[Str::slug($kodeIndikator, '_')] = ($rekapKriteria[Str::slug($kodeIndikator, '_')] ?? 0) + $frekuensi;
+                    }
+
+                    $teksCek = Str::lower($namaIndikator . ' ' . $kodeIndikator);
+                    $kodeCek = Str::lower($kodeIndikator);
+
+                    if (str_contains($kodeCek, 'k3') || str_contains($teksCek, 'pelanggaran k3') || str_contains($teksCek, 'kebijakan k3')) {
+                        $rekapKriteria['Pelanggaran K3'] = ($rekapKriteria['Pelanggaran K3'] ?? 0) + $frekuensi;
+                        $rekapKriteria['pelanggaran_k3'] = ($rekapKriteria['pelanggaran_k3'] ?? 0) + $frekuensi;
+                    }
+
+                    if ($kodeCek === 'tmk' || (str_contains($teksCek, 'terlambat') && str_contains($teksCek, 'tanpa keterangan'))) {
+                        $rekapKriteria['Terlambat Tanpa Keterangan'] = ($rekapKriteria['Terlambat Tanpa Keterangan'] ?? 0) + $frekuensi;
+                        $rekapKriteria['terlambat_tanpa_keterangan'] = ($rekapKriteria['terlambat_tanpa_keterangan'] ?? 0) + $frekuensi;
                     }
                 }
             }

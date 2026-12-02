@@ -202,7 +202,7 @@
                                         ? ($bulanan[$idxBln + 1] ?? ($bulanan[strtolower($bln)] ?? ($bulanan[$bln . '-' . $tahunSingkat] ?? null)))
                                         : null;
                                 @endphp
-                                <td class="kanan">{{ \App\Support\Format::nilai($angkaBln) }}</td>
+                                <td class="kanan">{{ $angkaBln !== null ? \App\Support\Format::nilai($angkaBln) : '-' }}</td>
                             @endforeach
                         </tr>
                     @empty
