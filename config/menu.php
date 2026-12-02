@@ -46,10 +46,8 @@ return [
     'petugas_k3' => [
         ['item' => [
             $dashboard,
-            ['label' => 'Pelanggaran', 'ikon' => 'clipboard', 'anak' => [
-                ['label' => 'Data Pelanggaran', 'rute' => 'k3.pelanggaran.index', 'pola' => ['k3.pelanggaran.index', 'k3.pelanggaran.edit'],
-                ['label' => 'Rekap Pelanggaran', 'rute' => 'k3.rekap'],
-            ]],
+            ['label' => 'Data Pelanggaran', 'ikon' => 'clipboard', 'rute' => 'k3.pelanggaran.index', 'pola' => ['k3.pelanggaran.index', 'k3.pelanggaran.edit']],
+            ['label' => 'Rekap Pelanggaran', 'ikon' => 'users', 'rute' => 'k3.rekap'],
         ]],
         $grupSaya,
     ],
