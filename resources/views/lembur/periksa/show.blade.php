@@ -4,12 +4,21 @@
 
 @section('isi')
     @php
-        $detailList = $rencana->details ?? ($rencana->rincian ?? ($rencana->karyawanLembur ?? collect()));
+        $detailList = $rencana->rincian
+            ?? ($rencana->detail
+            ?? ($rencana->karyawanLembur
+            ?? ($rencana->karyawan_lembur ?? collect())));
+
         $tanggalDefault = optional($rencana->tanggal_lembur ?? $rencana->tanggal)->format('Y-m-d')
             ?? (string) ($rencana->tanggal_lembur ?? $rencana->tanggal ?? '');
         $jamMulaiDefault = substr((string) ($rencana->jam_mulai ?? '17:00'), 0, 5);
         $jamSelesaiDefault = substr((string) ($rencana->jam_selesai ?? '20:00'), 0, 5);
-        $bisaDiperiksa = $rencana->status_rencana === \App\Models\RencanaLembur::MENUNGGU_PRODUKSI;
+
+        $statusAktif = defined(\App\Models\RencanaLembur::class . '::MENUNGGU_PRODUKSI')
+            ? \App\Models\RencanaLembur::MENUNGGU_PRODUKSI
+            : 'Menunggu Kepala Produksi';
+
+        $bisaDiperiksa = $rencana->status_rencana === $statusAktif;
     @endphp
 
     <style>
@@ -256,7 +265,7 @@
                             <td><strong>{{ $kry?->nama_karyawan ?? '—' }}</strong></td>
                             <td>{{ $kry?->jabatan?->nama_jabatan ?? ($kry?->jabatan ?? '—') }}</td>
                             <td>{{ $jmMulai }} – {{ $jmSelesai }}</td>
-                            <td>{{ $item->pekerjaan ?? ($item->uraian_pekerjaan ?? ($rencana->pekerjaan ?? '—')) }}</td>
+                            <td>{{ $item->pekerjaan ?? ($item->uraian_pekerjaan ?? ($rencana->uraian_pekerjaan ?? ($rencana->pekerjaan ?? '—'))) }}</td>
                         </tr>
                     @empty
                         <tr>
@@ -273,7 +282,7 @@
             <div id="form-edit-lembur" class="lp-edit-box @if ($errors->any()) aktif @endif">
                 <form method="POST" action="{{ route('lembur.periksa.update', $rencana) }}">
                     @csrf
-                    @method('PATCH')
+                    @method('PUT')
 
                     <div class="lp-edit-grid">
                         <div class="lp-field">
@@ -306,13 +315,13 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach ($detailList as $idx => $item)
+                                    @foreach ($detailList as $item)
                                         @php
                                             $detailId = $item->getKey();
                                             $kry = $item->karyawan ?? null;
                                             $jmMulai = substr((string) ($item->jam_mulai ?? $jamMulaiDefault), 0, 5);
                                             $jmSelesai = substr((string) ($item->jam_selesai ?? $jamSelesaiDefault), 0, 5);
-                                            $pekerjaanVal = $item->pekerjaan ?? ($item->uraian_pekerjaan ?? ($rencana->pekerjaan ?? ''));
+                                            $pekerjaanVal = $item->pekerjaan ?? ($item->uraian_pekerjaan ?? ($rencana->uraian_pekerjaan ?? ($rencana->pekerjaan ?? '')));
                                         @endphp
                                         <tr>
                                             <td>{{ $loop->iteration }}</td>

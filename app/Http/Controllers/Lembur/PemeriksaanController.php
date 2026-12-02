@@ -11,14 +11,27 @@ class PemeriksaanController extends Controller
 {
     public function show(RencanaLembur $rencana)
     {
-        $rencana->loadMissing(['pengaju', 'departemen', 'details.karyawan']);
+        $relasi = ['pengaju', 'departemen'];
+        foreach (['rincian', 'detail', 'karyawanLembur', 'karyawan_lembur'] as $namaRelasi) {
+            if (method_exists($rencana, $namaRelasi)) {
+                $relasi[] = $namaRelasi;
+                $relasi[] = $namaRelasi . '.karyawan';
+                break;
+            }
+        }
+
+        $rencana->loadMissing($relasi);
 
         return view('lembur.periksa.show', compact('rencana'));
     }
 
     public function update(Request $request, RencanaLembur $rencana)
     {
-        abort_unless($rencana->status_rencana === RencanaLembur::MENUNGGU_PRODUKSI, 403);
+        $statusAktif = defined(RencanaLembur::class . '::MENUNGGU_PRODUKSI')
+            ? RencanaLembur::MENUNGGU_PRODUKSI
+            : 'Menunggu Kepala Produksi';
+
+        abort_unless($rencana->status_rencana === $statusAktif, 403);
 
         $divalidasi = $request->validate([
             'tanggal_lembur' => ['required', 'date'],
@@ -37,14 +50,24 @@ class PemeriksaanController extends Controller
                 'jam_selesai' => $divalidasi['jam_selesai'],
             ]);
 
-            foreach ($divalidasi['rincian'] ?? [] as $idDetail => $item) {
-                $detail = $rencana->details()->whereKey($idDetail)->first();
-                if ($detail) {
-                    $detail->update([
-                        'jam_mulai' => $item['jam_mulai'] ?: $divalidasi['jam_mulai'],
-                        'jam_selesai' => $item['jam_selesai'] ?: $divalidasi['jam_selesai'],
-                        'pekerjaan' => $item['pekerjaan'] ?? $detail->pekerjaan,
-                    ]);
+            $relasiRincian = null;
+            foreach (['rincian', 'detail', 'karyawanLembur', 'karyawan_lembur'] as $namaRelasi) {
+                if (method_exists($rencana, $namaRelasi)) {
+                    $relasiRincian = $namaRelasi;
+                    break;
+                }
+            }
+
+            if ($relasiRincian) {
+                foreach ($divalidasi['rincian'] ?? [] as $idDetail => $item) {
+                    $detail = $rencana->{$relasiRincian}()->whereKey($idDetail)->first();
+                    if ($detail) {
+                        $detail->update([
+                            'jam_mulai' => $item['jam_mulai'] ?: $divalidasi['jam_mulai'],
+                            'jam_selesai' => $item['jam_selesai'] ?: $divalidasi['jam_selesai'],
+                            'pekerjaan' => $item['pekerjaan'] ?? $detail->pekerjaan,
+                        ]);
+                    }
                 }
             }
         });
@@ -54,10 +77,18 @@ class PemeriksaanController extends Controller
 
     public function periksa(RencanaLembur $rencana)
     {
-        abort_unless($rencana->status_rencana === RencanaLembur::MENUNGGU_PRODUKSI, 403);
+        $statusAktif = defined(RencanaLembur::class . '::MENUNGGU_PRODUKSI')
+            ? RencanaLembur::MENUNGGU_PRODUKSI
+            : 'Menunggu Kepala Produksi';
+
+        abort_unless($rencana->status_rencana === $statusAktif, 403);
+
+        $statusBerikutnya = defined(RencanaLembur::class . '::MENUNGGU_OPERASIONAL')
+            ? RencanaLembur::MENUNGGU_OPERASIONAL
+            : 'Menunggu Operasional Manager';
 
         $rencana->update([
-            'status_rencana' => RencanaLembur::MENUNGGU_VALIDASI ?? 'Menunggu validasi',
+            'status_rencana' => $statusBerikutnya,
             'diperiksa_pada' => now(),
         ]);
 
