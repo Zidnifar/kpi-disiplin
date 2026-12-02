@@ -25,10 +25,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/profil', [ProfilController::class, 'tampil'])->name('profil');
     Route::get('/profil/password', [ProfilController::class, 'formPassword'])->name('profil.password');
     Route::put('/profil/password', [ProfilController::class, 'ubahPassword'])->name('profil.password.update');
-    Route::get('/profil', [ProfilController::class, 'tampil'])->name('profil');
-    Route::post('/profil/foto', [ProfilController::class, 'simpanFoto'])->name('profil.foto');
-    Route::get('/profil/password', [ProfilController::class, 'formPassword'])->name('profil.password');
-    Route::put('/profil/password', [ProfilController::class, 'ubahPassword'])->name('profil.password.update');
 
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('pengguna', [Admin\PenggunaController::class, 'index'])->name('pengguna.index');
@@ -52,6 +48,7 @@ Route::middleware('auth')->group(function () {
         Route::put('shift/{shift}', [Admin\ShiftController::class, 'update'])->name('shift.update');
 
         Route::get('absensi', [Admin\AbsensiController::class, 'index'])->name('absensi.index');
+        Route::post('absensi/tandai', [Admin\AbsensiController::class, 'tandai'])->name('absensi.tandai');
         Route::get('absensi/impor', [Admin\AbsensiController::class, 'formImpor'])->name('absensi.impor');
         Route::post('absensi/impor/pratinjau', [Admin\AbsensiController::class, 'pratinjau'])->name('absensi.pratinjau');
         Route::post('absensi/impor', [Admin\AbsensiController::class, 'proses'])->name('absensi.proses');
@@ -77,13 +74,6 @@ Route::middleware('auth')->group(function () {
         Route::get('kpi/periode/{periode}/hitung', [Admin\HitungKpiController::class, 'show'])->name('kpi.periode.hitung');
         Route::post('kpi/periode/{periode}/hitung', [Admin\HitungKpiController::class, 'proses'])->name('kpi.periode.hitung.proses');
 
-        Route::get('kpi/indikator', [Admin\IndikatorKpiController::class, 'index'])->name('kpi.indikator.index');
-        Route::get('kpi/indikator/tambah', [Admin\IndikatorKpiController::class, 'create'])->name('kpi.indikator.create');
-        Route::post('kpi/indikator', [Admin\IndikatorKpiController::class, 'store'])->name('kpi.indikator.store');
-        Route::get('kpi/indikator/{indikator}/ubah', [Admin\IndikatorKpiController::class, 'edit'])->name('kpi.indikator.edit');
-        Route::put('kpi/indikator/{indikator}', [Admin\IndikatorKpiController::class, 'update'])->name('kpi.indikator.update');
-        Route::delete('kpi/indikator/{indikator}', [Admin\IndikatorKpiController::class, 'destroy'])->name('kpi.indikator.destroy');
-
         Route::get('kpi/hasil', [Admin\HasilKpiController::class, 'index'])->name('kpi.hasil.index');
         Route::get('kpi/hasil/{hasil}', [Admin\HasilKpiController::class, 'show'])->name('kpi.hasil.show');
         Route::post('kpi/hasil/{hasil}/validasi', [Admin\HasilKpiController::class, 'validasi'])->name('kpi.hasil.validasi');
@@ -102,7 +92,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // ------------------------------------------------------------------ FITUR KARYAWAN ("saya") — semua peran yang punya data karyawan
-    Route::middleware('role:karyawan,petugas_k3,kepala_unit,kepala_produksi,operasional_manager,general_manager')
+    Route::middleware('role:karyawan,kepala_unit,kepala_produksi,operasional_manager,general_manager')
         ->prefix('saya')->name('saya.')->group(function () {
             Route::get('kehadiran', [Saya\KehadiranController::class, 'index'])->name('kehadiran');
             Route::get('konfirmasi', [Saya\KonfirmasiController::class, 'index'])->name('konfirmasi');
@@ -115,7 +105,7 @@ Route::middleware('auth')->group(function () {
 
             Route::get('lembur', [Saya\LemburController::class, 'index'])->name('lembur');
             Route::get('lembur/{rencana}', [Saya\LemburController::class, 'show'])->name('lembur.show');
-        });
+    });
 
     // ------------------------------------------------------------------ PETUGAS K3
     Route::middleware('role:petugas_k3')->prefix('k3')->name('k3.')->group(function () {
@@ -129,11 +119,8 @@ Route::middleware('auth')->group(function () {
         Route::get('rekap', [K3\RekapController::class, 'index'])->name('rekap');
     });
 
-    // ------------------------------------------------------------------ KEPALA UNIT
+      // ------------------------------------------------------------------ KEPALA UNIT
     Route::middleware('role:kepala_unit')->prefix('unit')->name('unit.')->group(function () {
-        Route::get('karyawan', [Unit\KaryawanController::class, 'index'])->name('karyawan.index');
-        Route::get('kehadiran', [Unit\KehadiranController::class, 'index'])->name('kehadiran');
-
         Route::get('kpi/pemeriksaan', [Unit\PemeriksaanKpiController::class, 'index'])->name('kpi.pemeriksaan');
         Route::get('kpi/pemeriksaan/{hasil}', [Unit\PemeriksaanKpiController::class, 'show'])->name('kpi.pemeriksaan.show');
         Route::post('kpi/pemeriksaan/{hasil}', [Unit\PemeriksaanKpiController::class, 'tandai'])->name('kpi.pemeriksaan.tandai');

@@ -58,6 +58,44 @@ class AbsensiController extends Controller
         ]);
     }
 
+    /** Tandai perlu konfirmasi */
+    public function tandai(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'pilih_absen' => ['required', 'array', 'min:1'],
+            'pilih_absen.*' => ['string'],
+        ], [
+            'pilih_absen.required' => 'Pilih minimal satu data absensi yang perlu dikonfirmasi.',
+        ]);
+
+        $dibuat = 0;
+        foreach (Absensi::whereIn('id_absensi', $data['pilih_absen'])->get() as $absensi) {
+            $masalah = array_values(array_filter(array_map('trim', explode(';', (string) $absensi->keterangan_absen))));
+            if ($masalah === []) {
+                $masalah = ['Perlu pengecekan data'];
+            }
+
+            foreach ($masalah as $jenis) {
+                $sudahAda = KesalahanAbsensi::where('id_absensi', $absensi->id_absensi)
+                    ->where('jenis_kesalahan', $jenis)
+                    ->where('status_perbaikan', '!=', 'Selesai')
+                    ->exists();
+                if ($sudahAda) {
+                    continue;
+                }
+
+                KesalahanAbsensi::create([
+                    'id_absensi' => $absensi->id_absensi,
+                    'jenis_kesalahan' => $jenis,
+                    'status_perbaikan' => 'Belum diperbaiki',
+                ]);
+                $dibuat++;
+            }
+        }
+
+        return back()->with('sukses', $dibuat . ' data ditandai perlu konfirmasi.');
+    }
+
     public function formImpor()
     {
         return view('admin.absensi.impor', ['pratinjau' => null]);
@@ -143,7 +181,7 @@ class AbsensiController extends Controller
         }
 
         $pesan = sprintf(
-            'Impor selesai: %d absensi baru, %d diperbarui, %d jadwal shift terisi otomatis, %d kesalahan perlu diperiksa.',
+            'Impor selesai: %d absensi baru, %d diperbarui, %d jadwal shift terisi otomatis, %d data perlu dicek.',
             $hasil['absensi_dibuat'],
             $hasil['absensi_diperbarui'],
             $hasil['jadwal_dibuat'] ?? 0,

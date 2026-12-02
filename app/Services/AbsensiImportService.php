@@ -371,20 +371,17 @@ class AbsensiImportService
             $ada->update($data);
             $absensi = $ada;
             $ringkasan['absensi_diperbarui']++;
-            KesalahanAbsensi::where('id_absensi', $absensi->id_absensi)
-                ->where('status_perbaikan', 'Belum diperbaiki')
-                ->delete();
+            if ($status !== AttendanceRules::PERLU_DICEK) {
+                KesalahanAbsensi::where('id_absensi', $absensi->id_absensi)
+                    ->where('status_perbaikan', 'Belum diperbaiki')
+                    ->delete();
+            }
         } else {
             $absensi = Absensi::create(['id_karyawan' => $idKaryawan, 'tanggal_absen' => $tanggal] + $data);
             $ringkasan['absensi_dibuat']++;
         }
 
-        foreach ($masalah as $jenis) {
-            KesalahanAbsensi::create([
-                'id_absensi' => $absensi->id_absensi,
-                'jenis_kesalahan' => $jenis,
-                'status_perbaikan' => 'Belum diperbaiki',
-            ]);
+        if ($status === AttendanceRules::PERLU_DICEK) {
             $ringkasan['kesalahan_dicatat']++;
         }
     }
