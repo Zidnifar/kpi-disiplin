@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Lembur;
 
 use App\Http\Controllers\Controller;
+use App\Models\Departemen;
 use App\Models\RencanaLembur;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,7 @@ class PemeriksaanController extends Controller
             'diperiksa' => $semua->where('status_rencana', '!=', $statusAktif)->count(),
         ];
 
-        $query = RencanaLembur::with(['pengaju', 'departemen'])
+        $query = RencanaLembur::with(['pengaju', 'departemen', 'detail.karyawan'])
             ->orderByDesc('tanggal_pengajuan');
 
         $filterStatus = $request->input('status');
@@ -36,8 +37,12 @@ class PemeriksaanController extends Controller
             $query->where('status_rencana', '!=', $statusAktif);
         }
 
-        if ($request->filled('cari')) {
-            $cari = trim((string) $request->input('cari'));
+        if ($request->filled('unit')) {
+            $query->where('id_dept', $request->input('unit'));
+        }
+
+        if ($request->filled('search')) {
+            $cari = trim((string) $request->input('search'));
             $query->where(function ($q) use ($cari) {
                 $q->where('no_pengajuan', 'like', "%{$cari}%")
                     ->orWhere('uraian_pekerjaan', 'like', "%{$cari}%");
@@ -46,11 +51,13 @@ class PemeriksaanController extends Controller
 
         $daftar = $query->paginate(10)->withQueryString();
         $rencanaList = $daftar;
+        $unit = Departemen::orderBy('nama_dept')->get();
 
         return view('lembur.periksa.index', compact(
             'daftar',
             'rencanaList',
             'ringkasan',
+            'unit',
             'statusAktif',
             'statusBerikutnya'
         ));
@@ -59,7 +66,7 @@ class PemeriksaanController extends Controller
     public function show(RencanaLembur $rencana)
     {
         $relasi = ['pengaju', 'departemen'];
-        foreach (['rincian', 'detail', 'karyawanLembur', 'karyawan_lembur'] as $namaRelasi) {
+        foreach (['detail', 'rincian', 'karyawanLembur', 'karyawan_lembur'] as $namaRelasi) {
             if (method_exists($rencana, $namaRelasi)) {
                 $relasi[] = $namaRelasi;
                 $relasi[] = $namaRelasi . '.karyawan';
@@ -98,7 +105,7 @@ class PemeriksaanController extends Controller
             ]);
 
             $relasiRincian = null;
-            foreach (['rincian', 'detail', 'karyawanLembur', 'karyawan_lembur'] as $namaRelasi) {
+            foreach (['detail', 'rincian', 'karyawanLembur', 'karyawan_lembur'] as $namaRelasi) {
                 if (method_exists($rencana, $namaRelasi)) {
                     $relasiRincian = $namaRelasi;
                     break;

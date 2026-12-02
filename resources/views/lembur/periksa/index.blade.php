@@ -43,6 +43,7 @@
 
         @include('lembur._filter', [
             'actionUrl' => route('lembur.periksa.index'),
+            'unit' => $unit ?? collect(),
             'opsiStatus' => [
                 'menunggu'  => 'Menunggu pemeriksaan',
                 'diperiksa' => 'Sudah diperiksa',
