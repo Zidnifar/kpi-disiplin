@@ -1591,3 +1591,226 @@ table.tabel {
         min-width: 100%;
     }
 }
+/* ---------- kerangka responsif dan sidebar ---------- */
+.app {
+    min-height: 100vh;
+}
+
+.sidebar {
+    z-index: 30;
+    transition: width .25s ease, padding .25s ease, transform .25s ease;
+}
+
+.main {
+    min-width: 0;
+    margin-left: 265px;
+    transition: margin-left .25s ease;
+}
+
+.app.sidebar-mini .main {
+    margin-left: 72px;
+}
+
+.konten {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.konten > *,
+.kartu,
+.content-card,
+.stat-card {
+    min-width: 0;
+}
+
+/* Di desktop sempit, pertahankan lebar kerja komponen dan gulirkan area konten. */
+@media (min-width: 769px) {
+    .konten {
+        overflow-x: auto;
+        overflow-y: visible;
+    }
+
+    .dashboard-page {
+        min-width: 860px;
+    }
+
+    .baris-dua {
+        min-width: 760px;
+    }
+
+    .dua-kartu {
+        min-width: 760px;
+    }
+
+    .tiga-kartu {
+        min-width: 900px;
+    }
+
+    .tabel-bungkus,
+    .rl-tabel-border,
+    .problem-table-wrap {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+}
+
+/* Tablet dan ponsel memakai sidebar model drawer, bukan sidebar mini permanen. */
+@media (max-width: 768px) {
+    html,
+    body {
+        width: 100%;
+        overflow-x: hidden;
+    }
+
+    .sidebar {
+        width: 265px;
+        min-width: 265px;
+        inset: 0 auto 0 0;
+        transform: translateX(-100%);
+        padding: 22px 17px 24px;
+        overflow-x: hidden;
+    }
+
+    .main,
+    .app.sidebar-mini .main {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .app.sidebar-mini .sidebar {
+        width: 265px;
+        min-width: 265px;
+        padding: 22px 17px 24px;
+    }
+
+    .app.sidebar-mobile-open .sidebar {
+        transform: translateX(0);
+    }
+
+    .app.sidebar-mobile-open::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: rgba(15, 23, 42, .48);
+    }
+
+    .app.sidebar-mobile-open .main {
+        position: relative;
+        z-index: 1;
+    }
+
+    .app.sidebar-mobile-open .sidebar {
+        z-index: 30;
+    }
+
+    .topbar {
+        height: 64px;
+        padding: 0 16px;
+        gap: 10px;
+    }
+
+    .topbar h1 {
+        font-size: 18px;
+        line-height: 1.2;
+    }
+
+    .topbar-kanan {
+        gap: 6px;
+    }
+
+    .pengguna-info,
+    .pengguna-tombol > .panah {
+        display: none;
+    }
+
+    .pengguna-tombol {
+        padding: 2px;
+    }
+
+    .konten {
+        width: 100%;
+        padding: 18px 14px 32px;
+        gap: 18px;
+        overflow-x: hidden;
+    }
+
+    .dashboard-page {
+        min-width: 0;
+        padding: 0 0 20px;
+    }
+
+    .dashboard-columns,
+    .action-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .process-card {
+        overflow-x: auto;
+    }
+
+    .process-steps {
+        min-width: 620px;
+    }
+
+    .baris-dua,
+    .baris-dua.baris-form,
+    .dua-kartu,
+    .dua-kartu.tak-sama,
+    .tiga-kartu,
+    .grid-info,
+    .grid-info.dua-kolom,
+    .form-grid {
+        min-width: 0;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .kartu-ringkas {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .kartu-kepala,
+    .card-header {
+        flex-wrap: wrap;
+    }
+
+    .tabel-bungkus,
+    .rl-tabel-border,
+    .problem-table-wrap {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    table.tabel,
+    .problem-table,
+    .rl-tabel {
+        min-width: 560px;
+    }
+}
+
+@media (max-width: 420px) {
+    .topbar {
+        padding-right: 10px;
+        padding-left: 10px;
+    }
+
+    .topbar h1 {
+        font-size: 16px;
+    }
+
+    .konten {
+        padding-right: 10px;
+        padding-left: 10px;
+    }
+
+    .kartu {
+        padding: 16px;
+        border-radius: 14px;
+    }
+
+    .stat-number {
+        font-size: 26px;
+    }
+}

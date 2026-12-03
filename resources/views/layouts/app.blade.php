@@ -121,17 +121,53 @@
     const tombol = document.querySelector('[data-sidebar-toggle]');
     if (!appEl || !tombol) return;
 
+    const mediaMobile = window.matchMedia('(max-width: 768px)');
+
     const setMini = (aktif) => {
         appEl.classList.toggle('sidebar-mini', aktif);
         tombol.setAttribute('aria-pressed', aktif ? 'true' : 'false');
     };
 
-    setMini(localStorage.getItem(kunci) === '1');
+    const setMobileOpen = (aktif) => {
+        appEl.classList.toggle('sidebar-mobile-open', aktif);
+        tombol.setAttribute('aria-expanded', aktif ? 'true' : 'false');
+    };
+
+    const sesuaikanMode = () => {
+        if (mediaMobile.matches) {
+            appEl.classList.remove('sidebar-mini');
+            setMobileOpen(false);
+            tombol.setAttribute('aria-pressed', 'false');
+        } else {
+            setMobileOpen(false);
+            setMini(localStorage.getItem(kunci) === '1');
+        }
+    };
+
+    sesuaikanMode();
+    if (mediaMobile.addEventListener) {
+        mediaMobile.addEventListener('change', sesuaikanMode);
+    } else {
+        mediaMobile.addListener(sesuaikanMode);
+    }
 
     tombol.addEventListener('click', () => {
+        if (mediaMobile.matches) {
+            setMobileOpen(!appEl.classList.contains('sidebar-mobile-open'));
+            return;
+        }
+
         const next = !appEl.classList.contains('sidebar-mini');
         setMini(next);
         localStorage.setItem(kunci, next ? '1' : '0');
+    });
+
+    appEl.querySelectorAll('.sidebar a').forEach((tautan) => {
+        tautan.addEventListener('click', () => setMobileOpen(false));
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') setMobileOpen(false);
     });
 })();
 </script>
