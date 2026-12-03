@@ -62,6 +62,14 @@ Route::middleware('auth')->group(function () {
         Route::post('verifikasi/{konfirmasi}/verifikasi', [Admin\VerifikasiKonfirmasiController::class, 'verifikasi'])->name('verifikasi.verifikasi');
         Route::post('verifikasi/{konfirmasi}/tolak', [Admin\VerifikasiKonfirmasiController::class, 'tolak'])->name('verifikasi.tolak');
 
+        // Pengaturan indikator KPI
+        Route::get('kpi/indikator', [Admin\IndikatorKpiController::class, 'index'])->name('kpi.indikator.index');
+        Route::get('kpi/indikator/tambah', [Admin\IndikatorKpiController::class, 'create'])->name('kpi.indikator.create');
+        Route::post('kpi/indikator', [Admin\IndikatorKpiController::class, 'store'])->name('kpi.indikator.store');
+        Route::get('kpi/indikator/{indikator}/ubah', [Admin\IndikatorKpiController::class, 'edit'])->name('kpi.indikator.edit');
+        Route::put('kpi/indikator/{indikator}', [Admin\IndikatorKpiController::class, 'update'])->name('kpi.indikator.update');
+        Route::delete('kpi/indikator/{indikator}', [Admin\IndikatorKpiController::class, 'destroy'])->name('kpi.indikator.destroy');
+
         Route::get('kpi/penilaian', [Admin\PenilaianKpiController::class, 'index'])->name('kpi.penilaian.index');
         Route::post('kpi/penilaian/hitung', [Admin\PenilaianKpiController::class, 'hitung'])->name('kpi.penilaian.hitung');
 
