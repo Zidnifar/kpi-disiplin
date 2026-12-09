@@ -6,7 +6,7 @@
 @section('isi')
 <div class="absensi-page">
 
-    {{-- Filter Periode Absensi --}}
+    {{-- FILTER PERIODE ABSENSI --}}
     <div class="filter-card-top">
         <h3>Periode Absensi</h3>
 
@@ -14,23 +14,14 @@
 
             <div class="filter-item">
                 <label for="bulan">Pilih Bulan</label>
-                <input
-                    type="month"
-                    id="bulan"
-                    name="bulan"
-                    value="{{ $bulan ?? now()->format('Y-m') }}"
-                    required
-                >
+                <input type="month" id="bulan" name="bulan"
+                       value="{{ $bulan ?? now()->format('Y-m') }}" required>
             </div>
 
             <div class="filter-item">
                 <label for="tanggal">Pilih Tanggal (Opsional)</label>
-                <input
-                    type="date"
-                    id="tanggal"
-                    name="tanggal"
-                    value="{{ request('tanggal') }}"
-                >
+                <input type="date" id="tanggal" name="tanggal"
+                       value="{{ request('tanggal') }}">
             </div>
 
             <div class="filter-item">
@@ -51,8 +42,7 @@
                 <select name="status" id="status" class="custom-select">
                     <option value="">Semua status</option>
                     @foreach ($statusPilihan ?? [] as $s)
-                        <option value="{{ $s }}"
-                            @selected(request('status') === $s)>
+                        <option value="{{ $s }}" @selected(request('status') === $s)>
                             {{ $s }}
                         </option>
                     @endforeach
@@ -86,16 +76,15 @@
             </div>
 
             <div class="filter-submit">
-                <button type="submit" class="btn-tampilkan">
-                    Tampilkan
-                </button>
+                <button type="submit" class="btn-tampilkan">Tampilkan</button>
             </div>
 
         </form>
     </div>
 
-    {{-- Ringkasan Statistik --}}
+    {{-- RINGKASAN STATISTIK --}}
     <div class="summary-grid">
+
         <div class="summary-card">
             <div class="summary-info">
                 <h2>{{ $ringkasan['total'] ?? 0 }}</h2>
@@ -151,9 +140,10 @@
                 </svg>
             </div>
         </div>
+
     </div>
 
-    {{-- Tabel Data Absensi --}}
+    {{-- DATA ABSENSI --}}
     <div class="content-card">
 
         <div class="content-heading">
@@ -208,7 +198,7 @@
             </div>
         </div>
 
-        {{-- Tabel --}}
+        {{-- TABEL ABSENSI --}}
         <div class="table-wrapper">
             <table class="absensi-table">
                 <thead>
@@ -272,6 +262,7 @@
                                 @endif
                             </td>
 
+                            {{-- KOLOM AKSI --}}
                             <td>
                                 @php
                                     $perlu = $a->status_kehadiran === 'Perlu Dicek'
@@ -293,18 +284,22 @@
 
                                 <div class="action-buttons">
 
-                                    @if ($perlu)
-                                        <a href="{{ route('admin.kesalahan.konfirmasi', $a) }}"
-                                           class="btn-konfirmasi">
-                                            Konfirmasi
-                                        </a>
-                                    @elseif ($sudah)
-                                        <a href="{{ route('admin.kesalahan.konfirmasi', $a) }}"
-                                           class="btn-konfirmasi btn-konfirmasi-selesai">
-                                            Terkonfirmasi
-                                        </a>
-                                    @endif
+                                    {{-- Kolom konfirmasi selalu disediakan --}}
+                                    <div class="action-confirm">
+                                        @if ($perlu)
+                                            <a href="{{ route('admin.kesalahan.konfirmasi', $a) }}"
+                                               class="btn-konfirmasi">
+                                                Konfirmasi
+                                            </a>
+                                        @elseif ($sudah)
+                                            <a href="{{ route('admin.kesalahan.konfirmasi', $a) }}"
+                                               class="btn-konfirmasi btn-konfirmasi-selesai">
+                                                Terkonfirmasi
+                                            </a>
+                                        @endif
+                                    </div>
 
+                                    {{-- Tombol hapus --}}
                                     <form action="{{ route('admin.absensi.hapus', $a) }}"
                                           method="POST"
                                           onsubmit='return confirm(@js($pesanHapus))'>
@@ -312,7 +307,7 @@
                                         @method('DELETE')
 
                                         <button type="submit"
-                                                class="btn-action btn-action-hapus"
+                                                class="btn-action"
                                                 title="Hapus data absensi"
                                                 aria-label="Hapus data absensi">
                                             <svg viewBox="0 0 24 24" fill="none"
@@ -329,6 +324,7 @@
                                 </div>
                             </td>
                         </tr>
+
                     @empty
                         <tr>
                             <td colspan="8" class="empty-data">
@@ -340,9 +336,10 @@
             </table>
         </div>
 
-        {{-- Pagination --}}
+        {{-- PAGINATION --}}
         <div class="pagination-area">
             <div class="paginasi">
+
                 <span class="paginasi-info">
                     @if ($daftar->total() > 0)
                         Menampilkan {{ $daftar->firstItem() }}–{{ $daftar->lastItem() }}
@@ -353,9 +350,7 @@
                 </span>
 
                 @if ($daftar->hasPages())
-                    <nav class="paginasi-tombol"
-                         role="navigation"
-                         aria-label="Halaman">
+                    <nav class="paginasi-tombol" role="navigation" aria-label="Halaman">
 
                         @if ($daftar->onFirstPage())
                             <span class="nonaktif">‹</span>
@@ -391,6 +386,7 @@
 
                     </nav>
                 @endif
+
             </div>
         </div>
 
@@ -404,7 +400,7 @@
     color: #101828;
 }
 
-/* Filter periode */
+/* FILTER */
 .filter-card-top {
     background: #fff;
     border: 1px solid #d0d5dd;
@@ -495,7 +491,7 @@
     background: #e58316;
 }
 
-/* Ringkasan */
+/* RINGKASAN */
 .summary-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -545,7 +541,7 @@
     height: 25px;
 }
 
-/* Kartu tabel */
+/* HEADING TABEL */
 .content-card {
     background: #fff;
     border: 1px solid #d0d5dd;
@@ -613,7 +609,7 @@
     background: #fef3f2;
 }
 
-/* Tabel */
+/* TABEL */
 .table-wrapper {
     width: calc(100% - 46px);
     margin: 0 23px 20px;
@@ -667,8 +663,9 @@
 }
 
 .absensi-table .column-action {
+    width: 210px;
+    min-width: 210px;
     text-align: center;
-    width: 180px;
 }
 
 .status-badge {
@@ -703,30 +700,49 @@
     color: #667085;
 }
 
-/* Tombol aksi */
+.empty-data {
+    text-align: center !important;
+    height: 90px !important;
+    color: #667085 !important;
+}
+
+/* AKSI TABEL: POSISI TETAP */
 .action-buttons {
+    display: grid;
+    grid-template-columns: 102px 36px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.action-confirm {
+    width: 102px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
 }
 
 .action-buttons form {
     margin: 0;
+    width: 36px;
+    height: 36px;
 }
 
 .btn-konfirmasi {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 34px;
-    padding: 0 13px;
-    border-radius: 9px;
+    width: 102px;
+    height: 40px;
+    padding: 0 8px;
+    box-sizing: border-box;
+    border-radius: 10px;
     background: #ff941c;
     color: #fff;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     text-decoration: none;
+    white-space: nowrap;
     transition: background .2s;
 }
 
@@ -744,6 +760,7 @@
     background: #f8fafc;
 }
 
+/* IKON HAPUS MENYERUPAI HALAMAN PENGGUNA */
 .btn-action {
     width: 36px;
     height: 36px;
@@ -763,22 +780,12 @@
     height: 17px;
 }
 
-.btn-action-hapus {
-    color: #b42318;
+.btn-action:hover {
+    background: #f8fafc;
+    border-color: #98a2b3;
 }
 
-.btn-action-hapus:hover {
-    background: #fef3f2;
-    border-color: #fda29b;
-}
-
-.empty-data {
-    text-align: center !important;
-    height: 90px !important;
-    color: #667085 !important;
-}
-
-/* Pagination */
+/* PAGINATION */
 .pagination-area {
     min-height: 55px;
     padding: 16px 23px;
@@ -835,7 +842,7 @@
     border-color: #98a2b3;
 }
 
-/* Responsif */
+/* RESPONSIF */
 @media (max-width: 1100px) {
     .summary-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -920,6 +927,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const [tahun, nomorBulan] = bulan.split('-').map(Number);
         const tanggalTerakhir = new Date(tahun, nomorBulan, 0).getDate();
+
         const bulanAwal = `${bulan}-01`;
         const bulanAkhir = `${bulan}-${String(tanggalTerakhir).padStart(2, '0')}`;
 
