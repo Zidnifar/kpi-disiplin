@@ -5,6 +5,18 @@
 
 @section('isi')
 @include('k3._gaya')
+<style>
+    .k3-page .k3-stat-ikon {
+        background: #eef2f6 !important;
+        color: #111827 !important;
+        border-color: #eef2f6 !important;
+    }
+
+    .k3-page .k3-stat-ikon svg {
+        color: #111827 !important;
+        stroke: #111827 !important;
+    }
+</style>
 <div class="k3-page">
     <section class="k3-stats">
         @foreach ($statistik as $s)
