@@ -16,7 +16,7 @@
     @if ($belumSelesai > 0)
         <div class="alert alert-peringatan">
             Masih ada {{ $belumSelesai }} kesalahan absensi yang belum diperbaiki pada periode ini.
-            <a href="{{ route('admin.kesalahan.index', ['bulan' => $periode->tanggal_mulai->format('Y-m')]) }}">Periksa kesalahan absensi</a>
+            <a href="{{ route('admin.absensi.index', ['bulan' => $periode->tanggal_mulai->format('Y-m'), 'konfirmasi' => 'perlu']) }}">Lihat data yang perlu dikonfirmasi</a>
             sebelum menghitung agar nilai akurat.
         </div>
     @endif

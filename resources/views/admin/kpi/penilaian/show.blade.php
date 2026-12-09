@@ -95,7 +95,7 @@
     @if (($belumTotal ?? 0) > 0)
         <div style="background: #fbe9dd; color: #9a3412; padding: 10px 16px; border-radius: 12px; font-size: 13px; margin-bottom: 16px;">
             Ada {{ $belumTotal }} data kehadiran yang belum dikonfirmasi, sehingga nilai bisa berubah setelah dikonfirmasi.
-            <a href="{{ route('admin.kesalahan.index', ['bulan' => $periode->tanggal_mulai->format('Y-m')]) }}" style="color: #9a3412; text-decoration: underline; margin-left: 4px;">Periksa kesalahan absensi</a>
+            <a href="{{ route('admin.absensi.index', ['bulan' => $periode->tanggal_mulai->format('Y-m'), 'konfirmasi' => 'perlu']) }}" style="color: #9a3412; text-decoration: underline; margin-left: 4px;">Lihat data yang perlu dikonfirmasi</a>
         </div>
     @endif
 

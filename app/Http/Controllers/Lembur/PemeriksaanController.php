@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Lembur;
 use App\Http\Controllers\Controller;
 use App\Models\Departemen;
 use App\Models\RencanaLembur;
+use App\Services\LemburService;
+use DomainException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -65,6 +68,8 @@ class PemeriksaanController extends Controller
 
     public function show(RencanaLembur $rencana)
     {
+        abort_unless($rencana->status_rencana === RencanaLembur::MENUNGGU_PRODUKSI, 404);
+
         $relasi = ['pengaju', 'departemen'];
         foreach (['detail', 'rincian', 'karyawanLembur', 'karyawan_lembur'] as $namaRelasi) {
             if (method_exists($rencana, $namaRelasi)) {
@@ -129,24 +134,34 @@ class PemeriksaanController extends Controller
         return back()->with('sukses', 'Pengajuan lembur berhasil diperbarui.');
     }
 
-    public function periksa(RencanaLembur $rencana)
+    public function periksa(Request $request, RencanaLembur $rencana, LemburService $layanan): RedirectResponse
     {
-        $statusAktif = defined(RencanaLembur::class . '::MENUNGGU_PRODUKSI')
-            ? RencanaLembur::MENUNGGU_PRODUKSI
-            : 'Menunggu Kepala Produksi';
+        $data = $request->validate(['catatan' => ['nullable', 'string', 'max:500']]);
 
-        abort_unless($rencana->status_rencana === $statusAktif, 403);
-
-        $statusBerikutnya = defined(RencanaLembur::class . '::MENUNGGU_OPERASIONAL')
-            ? RencanaLembur::MENUNGGU_OPERASIONAL
-            : 'Menunggu Operasional Manager';
-
-        $rencana->update([
-            'status_rencana' => $statusBerikutnya,
-            'diperiksa_pada' => now(),
-        ]);
+        try {
+            $layanan->periksa($rencana, $request->user(), $data['catatan'] ?? null);
+        } catch (DomainException $e) {
+            return back()->with('galat', $e->getMessage());
+        }
 
         return redirect()->route('lembur.periksa.index')
             ->with('sukses', 'Rencana lembur telah selesai diperiksa.');
     }
+
+    public function kembalikan(Request $request, RencanaLembur $rencana, LemburService $layanan): RedirectResponse
+    {
+        $data = $request->validate([
+            'catatan' => ['required', 'string', 'max:500'],
+        ], ['catatan.required' => 'Catatan pengembalian wajib diisi.']);
+
+        try {
+            $layanan->kembalikan($rencana, $request->user(), $data['catatan']);
+        } catch (DomainException $e) {
+            return back()->with('galat', $e->getMessage());
+        }
+
+        return redirect()->route('lembur.periksa.index')
+            ->with('sukses', 'Pengajuan lembur dikembalikan kepada Kepala Unit.');
+    }
+
 }

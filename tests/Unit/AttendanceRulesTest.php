@@ -51,6 +51,20 @@ class AttendanceRulesTest extends TestCase
         $this->assertSame(R::PULANG_AWAL, $this->malam('16:55:00', '19:00:00')['status']);
     }
 
+    public function test_shift_malam_lintas_hari_tidak_dihitung_terlambat(): void
+    {
+        $hasil = R::evaluasi('19:32:00', '08:10:00', '17:00:00', '08:00:00');
+        $this->assertSame(R::HADIR, $hasil['status']);
+        $this->assertFalse($hasil['terlambat']);
+    }
+
+    public function test_shift_malam_tetap_perlu_dicek_jika_jam_pulang_kosong(): void
+    {
+        $hasil = R::evaluasi('19:32:00', null, '17:00:00', '08:00:00');
+        $this->assertSame(R::PERLU_DICEK, $hasil['status']);
+        $this->assertFalse($hasil['terlambat']);
+    }
+
     public function test_data_kosong_perlu_dicek(): void
     {
         $hasil = $this->pagi('07:50:00', null);

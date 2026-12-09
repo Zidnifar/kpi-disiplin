@@ -119,13 +119,13 @@ class KpiAlurTest extends TestCase
         $this->actingAs($admin)->post(route('admin.kpi.periode.store'), ['tahun' => 2026, 'triwulan' => 4]);
 
         $this->get(route('admin.kpi.rekap'))->assertOk();
-        $this->get(route('admin.laporan'))->assertOk()->assertSee('Pratinjau Laporan');
+        $this->get(route('admin.kpi.hasil.index'))->assertOk();
         $this->get(route('admin.laporan.cetak'))->assertOk();
         $this->get(route('admin.kpi.rekap.excel'))->assertOk()->assertHeader('content-disposition');
         $this->get(route('admin.laporan.excel'))->assertOk()->assertHeader('content-disposition');
 
         $this->actingAs($akunKepala);
-        foreach (['unit.kpi.nilai', 'unit.kpi.rekap', 'unit.laporan', 'unit.kpi.pemeriksaan'] as $rute) {
+        foreach (['unit.kpi.nilai', 'unit.kpi.rekap', 'unit.kpi.pemeriksaan'] as $rute) {
             $this->get(route($rute))->assertOk();
         }
         $this->get(route('unit.kpi.nilai.excel'))->assertOk();
@@ -137,6 +137,6 @@ class KpiAlurTest extends TestCase
         $this->actingAs($this->akun(Pengguna::ROLE_KEPALA_UNIT, $kepala));
 
         $this->get(route('admin.kpi.hasil.index'))->assertForbidden();
-        $this->get(route('admin.laporan'))->assertForbidden();
+        $this->get(route('admin.laporan.excel'))->assertForbidden();
     }
 }

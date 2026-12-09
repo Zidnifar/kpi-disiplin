@@ -37,6 +37,31 @@ document.addEventListener('click', function (e) {
     }
 });
 
+// Cetak laporan tanpa membuka tab baru: halaman cetak dimuat di iframe tersembunyi,
+// lalu dialog cetak browser muncul sebagai pop up. Tombol: <button data-cetak-url="...">
+document.addEventListener('click', function (e) {
+    var tombol = e.target.closest('[data-cetak-url]');
+    if (!tombol) { return; }
+    var url = tombol.getAttribute('data-cetak-url');
+    var lama = document.getElementById('bingkai-cetak');
+    if (lama) { lama.remove(); }
+
+    var bingkai = document.createElement('iframe');
+    bingkai.id = 'bingkai-cetak';
+    bingkai.setAttribute('aria-hidden', 'true');
+    bingkai.style.cssText = 'position:fixed;left:-10000px;top:0;width:1100px;height:800px;border:0;';
+    bingkai.onload = function () {
+        try {
+            bingkai.contentWindow.focus();
+            bingkai.contentWindow.print();
+        } catch (err) {
+            window.open(url, '_self');
+        }
+    };
+    bingkai.src = url;
+    document.body.appendChild(bingkai);
+});
+
 // Baris dinamis (karyawan lembur): wadah [data-baris-wadah], tombol tambah [data-baris-tambah],
 // templat <template data-baris-templat> berisi "__INDEKS__" pada atribut name, tombol hapus [data-baris-hapus].
 document.addEventListener('click', function (e) {

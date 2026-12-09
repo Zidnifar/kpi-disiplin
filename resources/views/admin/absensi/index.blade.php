@@ -15,10 +15,23 @@
                 <input type="month" name="bulan" value="{{ $bulan ?? now()->format('Y-m') }}" style="height: 44px; width: 100%; border: 1px solid #d0dbea; border-radius: 11px; padding: 0 14px; background: #fff; color: #101828; font-size: 14px; outline: none; cursor: pointer;">
             </div>
 
+            <!-- Filter rentang tanggal (opsional; bila diisi menggantikan pilihan bulan) -->
+            <div style="flex: 1; min-width: 160px;">
+                <label for="dari" style="display: block; font-size: 12px; color: #667085; margin-bottom: 4px;">Dari tanggal</label>
+                <input type="date" id="dari" name="dari" value="{{ request('dari') }}" style="height: 44px; width: 100%; border: 1px solid #d0dbea; border-radius: 11px; padding: 0 14px; background: #fff; color: #101828; font-size: 14px; outline: none; cursor: pointer;">
+            </div>
+            <div style="flex: 1; min-width: 160px;">
+                <label for="sampai" style="display: block; font-size: 12px; color: #667085; margin-bottom: 4px;">Sampai tanggal</label>
+                <input type="date" id="sampai" name="sampai" value="{{ request('sampai') }}" style="height: 44px; width: 100%; border: 1px solid #d0dbea; border-radius: 11px; padding: 0 14px; background: #fff; color: #101828; font-size: 14px; outline: none; cursor: pointer;">
+            </div>
+
             <!-- Filter Shift -->
             <div style="flex: 1; min-width: 160px;">
                 <select name="shift" class="custom-select">
                     <option value="">Semua shift</option>
+                    @foreach ($shiftPilihan ?? [] as $sh)
+                        <option value="{{ $sh->id_shift }}" @selected((string) request('shift') === (string) $sh->id_shift)>{{ $sh->nama_shift }}</option>
+                    @endforeach
                 </select>
             </div>
 
@@ -36,6 +49,18 @@
             <div style="flex: 1; min-width: 180px;">
                 <select name="karyawan" class="custom-select">
                     <option value="">Semua karyawan</option>
+                    @foreach ($karyawanPilihan ?? [] as $kw)
+                        <option value="{{ $kw->id_karyawan }}" @selected((string) request('karyawan') === (string) $kw->id_karyawan)>{{ $kw->nama_karyawan }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <!-- Filter Konfirmasi -->
+            <div style="flex: 1; min-width: 180px;">
+                <select name="konfirmasi" class="custom-select">
+                    <option value="">Semua (konfirmasi)</option>
+                    <option value="perlu" @selected(request('konfirmasi') === 'perlu')>Perlu konfirmasi</option>
+                    <option value="tidak" @selected(request('konfirmasi') === 'tidak')>Tidak perlu konfirmasi</option>
                 </select>
             </div>
 
@@ -78,17 +103,31 @@
     <div class="content-card">
         <div class="content-heading">
             <h2>Data absensi karyawan</h2>
+            <div style="width: 100%; font-size: 13px; color: #667085;">
+                Periode:
+                @if ($pakaiTanggal ?? false)
+                    {{ \App\Support\Format::tanggal($awal) }}@if ($awal !== $akhir) – {{ \App\Support\Format::tanggal($akhir) }}@endif
+                    (rentang tanggal; kosongkan "dari/sampai tanggal" untuk satu bulan penuh)
+                @else
+                    {{ \Carbon\Carbon::parse($bulan . '-01')->translatedFormat('F Y') }}
+                @endif
+            </div>
             <div class="aksi-tabel" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <!-- Tombol Periksa Kesalahan Dipertahankan -->
-                <a href="{{ route('admin.kesalahan.index', ['bulan' => $bulan ?? now()->format('Y-m')]) }}" class="btn-sekunder" style="height: 44px; padding: 0 18px; border: 1px solid #d0d5dd; border-radius: 11px; background: #fff; color: #344054; font-size: 14px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Periksa Kesalahan
-                </a>
                 <a href="{{ route('admin.absensi.impor') }}" class="btn-sekunder" style="height: 44px; padding: 0 18px; border: 1px solid #d0d5dd; border-radius: 11px; background: #fff; color: #344054; font-size: 14px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
                     Impor Excel
                 </a>
-                <button type="button" class="btn-tambah" style="height: 44px; padding: 0 20px; border: 0; border-radius: 11px; background: #ff941c; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer;">
-                    Tandai perlu konfirmasi
-                </button>
+                @php
+                    $pesanBersihkan = 'Hapus semua ' . ($ringkasan['total'] ?? 0) . ' data absensi pada periode ini? Tindakan ini tidak dapat dibatalkan.';
+                @endphp
+                <form action="{{ route('admin.absensi.bersihkan') }}" method="POST" style="margin: 0;"
+                      onsubmit='return confirm(@js($pesanBersihkan))'>
+                    @csrf
+                    @method('DELETE')
+                    <input type="hidden" name="bulan" value="{{ $bulan }}">
+                    <input type="hidden" name="dari" value="{{ request('dari') }}">
+                    <input type="hidden" name="sampai" value="{{ request('sampai') }}">
+                    <button type="submit" class="btn-bersihkan">Bersihkan Data</button>
+                </form>
             </div>
         </div>
 
@@ -104,7 +143,7 @@
                         <th>Masuk</th>
                         <th>Pulang</th>
                         <th>Status</th>
-                        <th style="text-align: center; width: 80px;">Tandai</th>
+                        <th style="text-align: center; width: 220px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -113,7 +152,7 @@
                         <td class="column-no">{{ $daftar->firstItem() + $index }}</td>
                         <td class="nama-column">{{ $a->karyawan->nama_karyawan ?? '—' }}</td>
                         <td>{{ \App\Support\Format::tanggal($a->tanggal_absen) }}</td>
-                        <td>{{ $a->jadwal?->shift?->nama_shift ?? 'Pagi' }}</td>
+                        <td>{{ $a->jadwal?->shift?->nama_shift ?? '—' }}</td>
                         <td>{{ \App\Support\Format::jam($a->jam_masuk) }}</td>
                         <td>{{ \App\Support\Format::jam($a->jam_pulang) }}</td>
                         <td>
@@ -128,9 +167,32 @@
                             <span class="status-badge {{ $statusClass }}">
                                 {{ $a->status_kehadiran }}
                             </span>
+                            @if ($a->status_kehadiran === 'Perlu Dicek' && $a->keterangan_absen)
+                                <div style="margin-top: 4px; font-size: 12px; color: #667085;">{{ $a->keterangan_absen }}</div>
+                            @endif
                         </td>
                         <td style="text-align: center;">
-                            <input type="checkbox" name="pilih_absen[]" value="{{ $a->id_absensi }}" style="width: 18px; height: 18px; accent-color: #ff941c; cursor: pointer;">
+                            @php
+                                $perlu = $a->status_kehadiran === 'Perlu Dicek'
+                                    || $a->kesalahan->contains(fn ($k) => $k->status_perbaikan !== 'Selesai');
+                                $sudah = ! $perlu && $a->kesalahan->contains(fn ($k) => $k->status_perbaikan === 'Selesai');
+                            @endphp
+                            <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                                @if ($perlu)
+                                    <a href="{{ route('admin.kesalahan.konfirmasi', $a) }}" class="btn-konfirmasi">Konfirmasi</a>
+                                @elseif ($sudah)
+                                    <a href="{{ route('admin.kesalahan.konfirmasi', $a) }}" class="btn-konfirmasi btn-konfirmasi-selesai">Terkonfirmasi</a>
+                                @endif
+                                @php
+                                    $pesanHapus = 'Hapus data absensi ' . ($a->karyawan->nama_karyawan ?? '') . ' tanggal ' . \App\Support\Format::tanggal($a->tanggal_absen) . '?';
+                                @endphp
+                                <form action="{{ route('admin.absensi.hapus', $a) }}" method="POST" style="margin: 0;"
+                                      onsubmit='return confirm(@js($pesanHapus))'>
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn-hapus" title="Hapus data ini">Hapus</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 @empty
@@ -334,6 +396,59 @@
 .status-active { background: #e6f4e9; color: #16834f; }
 .status-warning { background: #fef0c7; color: #b54708; }
 .status-pending { background: #fee4e2; color: #b42318; }
+
+.btn-konfirmasi {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    padding: 0 16px;
+    border-radius: 9px;
+    background: #ff941c;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.2s;
+}
+
+.btn-konfirmasi:hover { background: #e8850f; }
+
+.btn-konfirmasi-selesai {
+    background: #fff;
+    color: #344054;
+    border: 1px solid #d0d5dd;
+}
+
+.btn-konfirmasi-selesai:hover { background: #f8fafc; }
+
+.btn-hapus {
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 9px;
+    background: #fff;
+    color: #b42318;
+    border: 1px solid #fda29b;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-hapus:hover { background: #fef3f2; }
+
+.btn-bersihkan {
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 10px;
+    background: #fff;
+    color: #b42318;
+    border: 1px solid #fda29b;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-bersihkan:hover { background: #fef3f2; }
 
 .empty-data {
     text-align: center !important;

@@ -60,11 +60,7 @@
         ['Triwulan 4', $rataTw['tw4'] ?? null],
     ];
 
-    $urlUnduhLaporan = \Illuminate\Support\Facades\Route::has('unit.laporan')
-        ? route('unit.laporan', ['tahun' => $tahunAktif])
-        : (\Illuminate\Support\Facades\Route::has('unit.kpi.nilai.excel')
-            ? route('unit.kpi.nilai.excel', ['tahun' => $tahunAktif, 'semester' => $pilihan['nilai'] ?? null])
-            : '#');
+    $urlUnduhLaporan = route('unit.laporan.excel', ['semester' => $pilihan['nilai'] ?? null]);
 @endphp
 
 <style>

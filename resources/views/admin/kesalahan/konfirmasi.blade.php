@@ -4,7 +4,7 @@
 
 @section('isi')
 @php
-    $urlKembali = route('admin.kesalahan.index', ['bulan' => $absensi->tanggal_absen->format('Y-m')]);
+    $urlKembali = route('admin.absensi.index', ['bulan' => $absensi->tanggal_absen->format('Y-m')]);
     $namaKaryawan = $absensi->karyawan->nama_karyawan ?? '—';
     $tanggalSingkat = $absensi->tanggal_absen
         ? $absensi->tanggal_absen->translatedFormat('j M Y')
@@ -17,9 +17,7 @@
 <div class="konfirmasi-page" style="width: 100%; padding: 0 8px 24px; color: #101828; box-sizing: border-box;">
     <!-- Breadcrumb / Navigasi Halaman -->
     <div class="breadcrumb-area" style="margin-bottom: 20px; font-size: 13px; color: #667085;">
-        <a href="{{ route('admin.absensi.index') }}" style="color: #667085; text-decoration: none;">Data Absensi</a>
-        <span style="margin: 0 6px;">/</span>
-        <a href="{{ $urlKembali }}" style="color: #667085; text-decoration: none;">Periksa Kesalahan</a>
+        <a href="{{ $urlKembali }}" style="color: #667085; text-decoration: none;">Data Absensi</a>
         <span style="margin: 0 6px;">/</span>
         <span style="color: #101828; font-weight: 500;">Konfirmasi Kehadiran</span>
     </div>
@@ -35,6 +33,10 @@
         <div style="margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid #eaecf0;">
             <div style="font-size: 15px; font-weight: 700; color: #101828; margin-bottom: 4px;">{{ $namaKaryawan }}</div>
             <div style="font-size: 13px; color: #667085;">{{ $metaBaris }}</div>
+            <div style="font-size: 13px; color: #667085; margin-top: 6px;">
+                Jam masuk: <strong style="color: #101828;">{{ \App\Support\Format::jam($absensi->jam_masuk) }}</strong>
+                &nbsp;·&nbsp; Jam pulang: <strong style="color: #101828;">{{ \App\Support\Format::jam($absensi->jam_pulang) }}</strong>
+            </div>
         </div>
 
         @if ($absensi->konfirmasi)
@@ -80,6 +82,17 @@
                         @error('catatan')
                             <span style="font-size: 12px; color: #d92d20; display: block; margin-top: 4px;">{{ $message }}</span>
                         @enderror
+                    </div>
+
+                    <div>
+                        <label for="id_shift" style="display: block; font-size: 13px; font-weight: 600; color: #344054; margin-bottom: 8px;">Shift kerja</label>
+                        <select id="id_shift" name="id_shift" style="width: 100%; height: 44px; padding: 0 14px; border: 1px solid #d0dbea; border-radius: 11px; font-size: 14px; color: #344054; background: #fff;">
+                            <option value="">{{ $absensi->jadwal?->shift?->nama_shift ?? 'Pilih shift jika belum ada jadwal' }}</option>
+                            @foreach ($shiftPilihan as $shift)
+                                <option value="{{ $shift->id_shift }}" @selected(old('id_shift', $absensi->jadwal?->id_shift) == $shift->id_shift)>{{ $shift->nama_shift }} ({{ substr($shift->jam_mulai, 0, 5) }}–{{ substr($shift->jam_selesai, 0, 5) }})</option>
+                            @endforeach
+                        </select>
+                        @error('id_shift')<span style="font-size: 12px; color: #d92d20;">{{ $message }}</span>@enderror
                     </div>
 
                     <div>

@@ -3,64 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\Attendance\AttendanceRules;
-use App\Http\Controllers\Concerns\MemakaiBulan;
 use App\Http\Controllers\Controller;
 use App\Models\Absensi;
-use App\Models\KesalahanAbsensi;
+use App\Models\ShiftKerja;
 use App\Services\AbsensiKoreksiService;
 use DomainException;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class KesalahanAbsensiController extends Controller
 {
-    use MemakaiBulan;
-
-    /**
-     * Hanya data yang belum diperbaiki admin dan belum dikonfirmasi karyawan.
-     */
-    private function queryPerluDiperiksa(string $awal, string $akhir): Builder
-    {
-        return KesalahanAbsensi::query()
-            ->whereHas(
-                'absensi',
-                fn (Builder $q) => $q->whereBetween('tanggal_absen', [$awal, $akhir])
-            )
-            ->where('status_perbaikan', '!=', 'Selesai')
-            ->whereHas('absensi', function (Builder $q) {
-                $q->whereDoesntHave('konfirmasi', function (Builder $kq) {
-                    $kq->where(function (Builder $sub) {
-                        $sub->whereNotNull('status_konfir')
-                            ->whereNotIn('status_konfir', ['Belum dikonfirmasi', '']);
-                    });
-                });
-            });
-    }
-
-    public function index(Request $request)
-    {
-        $bulan = $this->bulanDipilih($request, $this->bulanDariTanggal(Absensi::max('tanggal_absen')));
-        [$awal, $akhir] = $this->rentangBulan($bulan);
-
-        $daftar = $this->queryPerluDiperiksa($awal, $akhir)
-            ->with(['absensi.karyawan', 'absensi.konfirmasi'])
-            ->when($request->filled('jenis'), fn (Builder $q) => $q->where('jenis_kesalahan', $request->input('jenis')))
-            ->orderBy(
-                Absensi::select('tanggal_absen')
-                    ->whereColumn('absensi.id_absensi', 'kesalahan_absensi.id_absensi')
-            )
-            ->paginate(20)
-            ->withQueryString();
-
-        return view('admin.kesalahan.index', [
-            'daftar' => $daftar,
-            'bulan' => $bulan,
-            'jenisPilihan' => KesalahanAbsensi::query()->distinct()->orderBy('jenis_kesalahan')->pluck('jenis_kesalahan'),
-        ]);
-    }
-
     public function konfirmasi(Absensi $absensi)
     {
         $absensi->load(['karyawan', 'jadwal.shift', 'kesalahan', 'konfirmasi']);
@@ -68,6 +21,7 @@ class KesalahanAbsensiController extends Controller
         return view('admin.kesalahan.konfirmasi', [
             'absensi' => $absensi,
             'statusPilihan' => AttendanceRules::statusPilihan(),
+            'shiftPilihan' => ShiftKerja::where('status_shift', 'Aktif')->orderBy('nama_shift')->get(),
             'selesai' => $absensi->kesalahan->isNotEmpty()
                 && $absensi->kesalahan->every(fn ($k) => $k->status_perbaikan === 'Selesai'),
         ]);
@@ -80,6 +34,7 @@ class KesalahanAbsensiController extends Controller
             'jam_masuk' => ['nullable', 'date_format:H:i'],
             'jam_pulang' => ['nullable', 'date_format:H:i'],
             'catatan' => ['nullable', 'string', 'max:500'],
+            'id_shift' => ['nullable', 'string', 'exists:shift_kerja,id_shift'],
         ], [
             'status_kehadiran.required' => 'Pilih status kehadiran.',
         ]);
@@ -91,14 +46,15 @@ class KesalahanAbsensiController extends Controller
                 $data['jam_masuk'] ?? null,
                 $data['jam_pulang'] ?? null,
                 $data['catatan'] ?? null,
-                $request->user()->id_pengguna
+                $request->user()->id_pengguna,
+                $data['id_shift'] ?? null
             );
         } catch (DomainException $e) {
             return back()->withInput()->with('galat', $e->getMessage());
         }
 
         return redirect()
-            ->route('admin.kesalahan.index', ['bulan' => $absensi->tanggal_absen->format('Y-m')])
+            ->route('admin.absensi.index', ['bulan' => $absensi->tanggal_absen->format('Y-m')])
             ->with('sukses', 'Status kehadiran berhasil ditetapkan.');
     }
 }

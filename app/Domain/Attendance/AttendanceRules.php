@@ -48,7 +48,9 @@ final class AttendanceRules
         if ($masuk === null) {
             $masalah[] = 'Jam masuk kosong';
         } else {
-            $terlambat = self::detik($masuk) > $mulai + $toleransiMenit * 60;
+            // Shift malam (melewati tengah malam) tidak diberi status terlambat.
+            $terlambat = ! $lintasHari
+                && self::detik($masuk) > $mulai + $toleransiMenit * 60;
         }
 
         if ($pulang === null) {

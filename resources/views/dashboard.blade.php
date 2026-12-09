@@ -398,7 +398,7 @@
         <div class="content-card">
             <div class="card-header">
                 <h2 class="card-title">Perlu Tindakan</h2>
-                <a href="{{ route('admin.kesalahan.index') }}" class="btn-lihat-semua">Lihat semua</a>
+                <a href="{{ route('admin.absensi.index', ['konfirmasi' => 'perlu']) }}" class="btn-lihat-semua">Lihat semua</a>
             </div>
             <div class="problem-table-wrap">
                 <table class="problem-table">
@@ -480,7 +480,7 @@
             <div class="action-icon"><svg viewBox="0 0 24 24"><path d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg></div>
             <div><div class="action-title">Hitung KPI</div><div class="action-description">Kelola penilaian & periksa data</div></div>
         </a>
-        <a href="{{ route('admin.laporan') }}" class="action-card">
+        <a href="{{ route('admin.kpi.hasil.index') }}" class="action-card">
             <div class="action-icon"><svg viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg></div>
             <div><div class="action-title">Lihat Laporan</div><div class="action-description">Cetak / ekspor hasil</div></div>
         </a>

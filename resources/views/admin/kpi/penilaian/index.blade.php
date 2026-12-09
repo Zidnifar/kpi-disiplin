@@ -76,7 +76,7 @@
         @elseif ($kesiapan['belum'] > 0)
             <div class="pn-alert">
                 Data belum mencukupi untuk {{ $kesiapan['karyawanBelum'] }} karyawan. Konfirmasi kehadiran terlebih dahulu.
-                <a href="{{ route('admin.kesalahan.index', ['bulan' => $periode->tanggal_mulai->format('Y-m')]) }}" class="pn-alert-link">Periksa kesalahan absensi</a>
+                <a href="{{ route('admin.absensi.index', ['bulan' => $periode->tanggal_mulai->format('Y-m'), 'konfirmasi' => 'perlu']) }}" class="pn-alert-link">Lihat data yang perlu dikonfirmasi</a>
             </div>
         @endif
 

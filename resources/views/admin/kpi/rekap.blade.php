@@ -7,7 +7,7 @@
         <div class="kartu-kepala">
             <h2>Rekap KPI</h2>
             <div class="aksi-tabel">
-                <a href="{{ route('admin.laporan') }}" class="tombol tombol-sekunder"><x-icon nama="file" :ukuran="18" /> Laporan</a>
+                <a href="{{ route('admin.kpi.hasil.index') }}" class="tombol tombol-sekunder"><x-icon nama="file" :ukuran="18" /> Laporan</a>
                 <a href="{{ route('admin.kpi.rekap.excel', ['tahun' => $tahun, 'dept' => $idDept]) }}" class="tombol tombol-sekunder"><x-icon nama="download" :ukuran="18" /> Ekspor</a>
             </div>
         </div>

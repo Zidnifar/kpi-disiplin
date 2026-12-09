@@ -83,7 +83,8 @@ class RencanaLemburController extends Controller
     {
         $this->pastikanMilikUnit($rencana);
         if (! $rencana->bolehDiubah()) {
-            return redirect()->route('unit.lembur.index')->with('galat', 'Pengajuan yang sedang diproses tidak dapat diubah.');
+            return redirect()->route('unit.lembur.show', $rencana)
+                ->with('galat', 'Pengajuan yang sedang diproses tidak dapat diubah.');
         }
 
         return view('unit.lembur.form', $this->dataForm($rencana->load('detail')));

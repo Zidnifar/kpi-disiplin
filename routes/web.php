@@ -25,6 +25,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/profil', [ProfilController::class, 'tampil'])->name('profil');
     Route::get('/profil/password', [ProfilController::class, 'formPassword'])->name('profil.password');
     Route::put('/profil/password', [ProfilController::class, 'ubahPassword'])->name('profil.password.update');
+    Route::post('/profil/foto', [ProfilController::class, 'simpanFoto'])->name('profil.foto');
 
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('pengguna', [Admin\PenggunaController::class, 'index'])->name('pengguna.index');
@@ -48,12 +49,12 @@ Route::middleware('auth')->group(function () {
         Route::put('shift/{shift}', [Admin\ShiftController::class, 'update'])->name('shift.update');
 
         Route::get('absensi', [Admin\AbsensiController::class, 'index'])->name('absensi.index');
-        Route::post('absensi/tandai', [Admin\AbsensiController::class, 'tandai'])->name('absensi.tandai');
         Route::get('absensi/impor', [Admin\AbsensiController::class, 'formImpor'])->name('absensi.impor');
         Route::post('absensi/impor/pratinjau', [Admin\AbsensiController::class, 'pratinjau'])->name('absensi.pratinjau');
         Route::post('absensi/impor', [Admin\AbsensiController::class, 'proses'])->name('absensi.proses');
 
-        Route::get('kesalahan', [Admin\KesalahanAbsensiController::class, 'index'])->name('kesalahan.index');
+        Route::delete('absensi', [Admin\AbsensiController::class, 'bersihkan'])->name('absensi.bersihkan');
+        Route::delete('absensi/{absensi}', [Admin\AbsensiController::class, 'hapus'])->name('absensi.hapus');
         Route::get('kesalahan/{absensi}', [Admin\KesalahanAbsensiController::class, 'konfirmasi'])->name('kesalahan.konfirmasi');
         Route::put('kesalahan/{absensi}', [Admin\KesalahanAbsensiController::class, 'simpan'])->name('kesalahan.simpan');
 
@@ -62,7 +63,6 @@ Route::middleware('auth')->group(function () {
         Route::post('verifikasi/{konfirmasi}/verifikasi', [Admin\VerifikasiKonfirmasiController::class, 'verifikasi'])->name('verifikasi.verifikasi');
         Route::post('verifikasi/{konfirmasi}/tolak', [Admin\VerifikasiKonfirmasiController::class, 'tolak'])->name('verifikasi.tolak');
 
-        // Pengaturan indikator KPI
         Route::get('kpi/indikator', [Admin\IndikatorKpiController::class, 'index'])->name('kpi.indikator.index');
         Route::get('kpi/indikator/tambah', [Admin\IndikatorKpiController::class, 'create'])->name('kpi.indikator.create');
         Route::post('kpi/indikator', [Admin\IndikatorKpiController::class, 'store'])->name('kpi.indikator.store');
@@ -91,7 +91,6 @@ Route::middleware('auth')->group(function () {
         Route::get('kpi/rekap', [Admin\RekapKpiController::class, 'index'])->name('kpi.rekap');
         Route::get('kpi/rekap/excel', [Admin\RekapKpiController::class, 'excel'])->name('kpi.rekap.excel');
 
-        Route::get('laporan', [LaporanKpiController::class, 'index'])->name('laporan');
         Route::get('laporan/cetak', [LaporanKpiController::class, 'cetak'])->name('laporan.cetak');
         Route::get('laporan/excel', [LaporanKpiController::class, 'excel'])->name('laporan.excel');
 
@@ -100,7 +99,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // ------------------------------------------------------------------ FITUR KARYAWAN ("saya") — semua peran yang punya data karyawan
-    Route::middleware('role:karyawan,kepala_unit,kepala_produksi,operasional_manager,general_manager')
+    Route::middleware('role:karyawan,petugas_k3,kepala_unit,kepala_produksi,operasional_manager,general_manager')
         ->prefix('saya')->name('saya.')->group(function () {
             Route::get('kehadiran', [Saya\KehadiranController::class, 'index'])->name('kehadiran');
             Route::get('konfirmasi', [Saya\KonfirmasiController::class, 'index'])->name('konfirmasi');
@@ -149,7 +148,6 @@ Route::middleware('auth')->group(function () {
         Route::get('realisasi/{rencana}', [Unit\RealisasiLemburController::class, 'edit'])->name('realisasi.edit');
         Route::put('realisasi/{rencana}', [Unit\RealisasiLemburController::class, 'update'])->name('realisasi.update');
 
-        Route::get('laporan', [LaporanKpiController::class, 'index'])->name('laporan');
         Route::get('laporan/cetak', [LaporanKpiController::class, 'cetak'])->name('laporan.cetak');
         Route::get('laporan/excel', [LaporanKpiController::class, 'excel'])->name('laporan.excel');
     });
@@ -160,6 +158,7 @@ Route::middleware('auth')->group(function () {
         Route::get('{rencana}', [Lembur\PemeriksaanController::class, 'show'])->name('show');
         Route::put('{rencana}', [Lembur\PemeriksaanController::class, 'update'])->name('update');
         Route::post('{rencana}', [Lembur\PemeriksaanController::class, 'periksa'])->name('periksa');
+        Route::post('{rencana}/kembalikan', [Lembur\PemeriksaanController::class, 'kembalikan'])->name('kembalikan');
     });
 
     Route::middleware('role:operasional_manager')->prefix('lembur/ketahui')->name('lembur.ketahui.')->group(function () {

@@ -43,8 +43,8 @@
     height:46px;
     flex-shrink:0;
     border-radius:13px;
-    background:#fff3e6;
-    color:#e07b00;
+    background:#eef4ff;
+    color:#1d4ed8;
     display:flex;
     align-items:center;
     justify-content:center

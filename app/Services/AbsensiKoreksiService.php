@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Domain\Attendance\AttendanceRules;
 use App\Models\Absensi;
 use App\Models\KesalahanAbsensi;
+use App\Models\JadwalShift;
 use App\Models\KonfirmasiAbsensi;
 use App\Models\ShiftKerja;
 use DomainException;
@@ -80,7 +81,10 @@ class AbsensiKoreksiService
             $masuk = ($koreksi && $konfir->jam_masuk_koreksi) ? $konfir->jam_masuk_koreksi : $absensi->jam_masuk;
             $pulang = ($koreksi && $konfir->jam_pulang_koreksi) ? $konfir->jam_pulang_koreksi : $absensi->jam_pulang;
 
-            $shift = $this->shiftUntuk($absensi, $masuk, $pulang);
+            // Verifikasi memakai shift yang sudah terhubung ke jadwal absensi.
+            // Jam scan yang tidak dikoreksi tetap dipertahankan.
+            $idShift = $absensi->jadwal?->id_shift;
+            $shift = $idShift !== null ? ShiftKerja::find($idShift) : $absensi->jadwal?->shift;
             if ($shift === null) {
                 throw new DomainException('Shift untuk data ini tidak ditemukan. Tambahkan shift kerja lebih dulu.');
             }
@@ -93,16 +97,14 @@ class AbsensiKoreksiService
                 (int) $shift->toleransi_menit,
                 (int) $shift->batas_pulang_awal_menit
             );
-            if ($hasil['masalah'] !== []) {
-                throw new DomainException(
-                    'Jam masuk atau jam pulang masih kosong. Tetapkan status kehadiran lewat menu Pemeriksaan Kesalahan.'
-                );
-            }
+            // Status akhir harus dihitung dari jam masuk/pulang final, bukan status lama
+            // (yang biasanya masih 'Perlu Dicek' sebelum konfirmasi diverifikasi).
+            $status = $hasil['status'];
 
             $absensi->update([
                 'jam_masuk' => $masuk,
                 'jam_pulang' => $pulang,
-                'status_kehadiran' => $hasil['status'],
+                'status_kehadiran' => $status,
                 'keterangan_absen' => null,
             ]);
             $this->selesaikanKesalahan($absensi->id_absensi, $idPengguna, $catatan ?? 'Diselesaikan lewat verifikasi konfirmasi karyawan');
@@ -139,16 +141,42 @@ class AbsensiKoreksiService
         ?string $jamMasuk,
         ?string $jamPulang,
         ?string $catatan,
-        string $idPengguna
+        string $idPengguna,
+        ?string $idShift = null
     ): void {
         if (! in_array($status, AttendanceRules::statusPilihan(), true)) {
             throw new DomainException('Status kehadiran tidak valid.');
         }
 
-        DB::transaction(function () use ($absensi, $status, $jamMasuk, $jamPulang, $catatan, $idPengguna) {
+        DB::transaction(function () use ($absensi, $status, $jamMasuk, $jamPulang, $catatan, $idPengguna, $idShift) {
+            // Jika jadwal belum ada, admin harus memilih shift secara eksplisit; jangan menebak.
+            if ($idShift !== null) {
+                $jadwal = JadwalShift::firstOrNew([
+                    'id_karyawan' => $absensi->id_karyawan,
+                    'tanggal_jadwal' => $absensi->tanggal_absen->toDateString(),
+                ]);
+                $jadwal->id_shift = $idShift;
+                $jadwal->save();
+                $absensi->id_jadwal = $jadwal->id_jadwal;
+            }
+
+            // Jam yang sudah tercatat dari mesin tidak boleh hilang bila admin tidak mengisinya.
+            $jamMasukAkhir = $this->jam($jamMasuk) ?? $absensi->jam_masuk;
+            $jamPulangAkhir = $this->jam($jamPulang) ?? $absensi->jam_pulang;
+
+            // Catat jejak konfirmasi supaya data ini tidak tertimpa impor ulang dan tampil "Terkonfirmasi".
+            if (! KesalahanAbsensi::where('id_absensi', $absensi->id_absensi)->exists()) {
+                $masalahAwal = trim(explode(';', (string) $absensi->keterangan_absen)[0]);
+                KesalahanAbsensi::create([
+                    'id_absensi' => $absensi->id_absensi,
+                    'jenis_kesalahan' => mb_substr($masalahAwal !== '' ? $masalahAwal : 'Konfirmasi admin', 0, 50),
+                    'status_perbaikan' => 'Belum diperbaiki',
+                ]);
+            }
+
             $absensi->update([
-                'jam_masuk' => $this->jam($jamMasuk),
-                'jam_pulang' => $this->jam($jamPulang),
+                'jam_masuk' => $jamMasukAkhir,
+                'jam_pulang' => $jamPulangAkhir,
                 'status_kehadiran' => $status,
                 'keterangan_absen' => null,
             ]);
@@ -178,27 +206,10 @@ class AbsensiKoreksiService
             ]);
     }
 
-    /** Shift dari jadwal; bila tidak ada, shift aktif yang jam mulainya paling dekat dengan jam masuk/pulang. */
+    /** Shift hanya boleh diambil dari jadwal yang sudah ditetapkan; jangan menebak. */
     private function shiftUntuk(Absensi $absensi, ?string $masuk, ?string $pulang): ?ShiftKerja
     {
-        if ($absensi->jadwal?->shift) {
-            return $absensi->jadwal->shift;
-        }
-
-        $acuan = $masuk ?? $pulang;
-        $semua = ShiftKerja::where('status_shift', 'Aktif')->get();
-        if ($acuan === null) {
-            return $semua->first();
-        }
-
-        $detik = AttendanceRules::detik($acuan);
-
-        return $semua
-            ->sortBy(fn (ShiftKerja $s) => min(
-                abs($detik - AttendanceRules::detik($s->jam_mulai)),
-                abs($detik - AttendanceRules::detik($s->jam_selesai))
-            ))
-            ->first();
+        return $absensi->jadwal?->shift;
     }
 
     /** "07:04" -> "07:04:00"; kosong -> null. */

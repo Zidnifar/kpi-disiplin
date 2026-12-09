@@ -12,15 +12,6 @@ use Illuminate\Support\Str;
 
 class LaporanKpiController extends Controller
 {
-    public function index(Request $request, LaporanKpiService $laporan)
-    {
-        $konteks = $this->konteks($request, $laporan);
-
-        return view('laporan.index', $konteks + [
-            'departemen' => Departemen::orderBy('nama_dept')->get(),
-        ]);
-    }
-
     public function cetak(Request $request, LaporanKpiService $laporan)
     {
         return view('laporan.cetak', $this->konteks($request, $laporan));

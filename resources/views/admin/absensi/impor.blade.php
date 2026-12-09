@@ -26,10 +26,7 @@
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px;">
                     <div>
                         <label style="display: block; font-size: 13px; font-weight: 600; color: #344054; margin-bottom: 8px;">Periode Absensi</label>
-                        <input id="periode" name="periode" type="month" value="{{ old('periode', now()->format('Y-m')) }}" style="width: 100%; height: 44px; padding: 0 14px; border: 1px solid #d0dbea; border-radius: 11px; font-size: 14px; color: #101828; outline: none; background: #fff;" required>
-                        @error('periode') 
-                            <span style="font-size: 12px; color: #d92d20; display: block; margin-top: 4px;">{{ $message }}</span> 
-                        @enderror
+                        <input type="text" value="Dibaca otomatis dari tanggal di dalam file" disabled style="width: 100%; height: 44px; padding: 0 14px; border: 1px solid #d0dbea; border-radius: 11px; font-size: 14px; color: #344054; background: #f8f9fa; outline: none; cursor: not-allowed;">
                     </div>
                     <div>
                         <label style="display: block; font-size: 13px; font-weight: 600; color: #344054; margin-bottom: 8px;">Sumber Data</label>
@@ -70,6 +67,15 @@
             <!-- Tampilan Setelah File Diunggah (Pratinjau) -->
             <div style="margin-bottom: 20px; font-size: 14px; color: #344054;">
                 Pratinjau data ({{ count($pratinjau['contoh']) }} dari {{ $pratinjau['total'] }} baris)
+                @if (! empty($pratinjau['tanggal_awal']))
+                    <div style="margin-top: 4px; font-size: 13px; color: #667085;">
+                        Tanggal data di dalam file:
+                        {{ \Carbon\Carbon::parse($pratinjau['tanggal_awal'])->translatedFormat('d M Y') }}
+                        @if ($pratinjau['tanggal_akhir'] !== $pratinjau['tanggal_awal'])
+                            – {{ \Carbon\Carbon::parse($pratinjau['tanggal_akhir'])->translatedFormat('d M Y') }}
+                        @endif
+                    </div>
+                @endif
             </div>
 
             <!-- Tabel Pratinjau -->
@@ -107,7 +113,6 @@
             <!-- Form Proses Simpan -->
             <form method="POST" action="{{ route('admin.absensi.proses') }}" autocomplete="off">
                 @csrf
-                <input type="hidden" name="periode" value="{{ $periode }}">
                 <input type="hidden" name="token" value="{{ $token }}">
                 <input type="hidden" name="nama_file" value="{{ $namaFile }}">
                 

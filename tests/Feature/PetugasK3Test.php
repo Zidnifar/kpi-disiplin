@@ -67,13 +67,15 @@ class PetugasK3Test extends TestCase
         $this->periodeBerjalan();
 
         $this->actingAs($this->petugas);
-        $this->get(route('dashboard'))->assertOk()->assertSee('Halo, Sari Petugas')->assertSee('Pelanggaran terbaru')->assertSee('Karyawan perlu perhatian');
+        $this->get(route('dashboard'))->assertOk()->assertDontSee('Halo, Sari Petugas')->assertSee('Pelanggaran terbaru')->assertSee('Karyawan perlu perhatian');
         $this->get(route('k3.pelanggaran.index'))->assertOk()->assertSee('Daftar pelanggaran K3');
         $this->get(route('k3.pelanggaran.create'))->assertOk()->assertSee('Formulir Pelanggaran K3');
         $this->get(route('k3.rekap'))->assertOk()->assertSee('Budi Operator');
         // menu sidebar dan fitur karyawan ("saya") tetap tersedia
         $this->get(route('k3.rekap'))->assertSee('Catat Pelanggaran');
         $this->get(route('saya.kehadiran'))->assertOk();
+        // Dashboard K3 menampilkan pintasan konfirmasi kehadiran milik petugas.
+        $this->get(route('saya.konfirmasi'))->assertOk();
     }
 
     public function test_peran_lain_tidak_boleh_mengakses_fitur_k3(): void

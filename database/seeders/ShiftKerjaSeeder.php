@@ -11,7 +11,7 @@ class ShiftKerjaSeeder extends Seeder
     {
         $data = [
             ['P', 'Pagi', '08:00:00', '17:00:00'],
-            ['M', 'Malam', '17:00:00', '20:00:00'],
+            ['M', 'Malam', '17:00:00', '08:00:00'],
         ];
 
         foreach ($data as [$kode, $nama, $mulai, $selesai]) {
