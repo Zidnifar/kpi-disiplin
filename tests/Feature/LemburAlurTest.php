@@ -99,10 +99,32 @@ class LemburAlurTest extends TestCase
         $this->actingAs($this->akunAndi)->get(route('saya.lembur'))->assertOk()->assertSee($rencana->no_pengajuan);
         $this->get(route('saya.lembur.show', $rencana))->assertOk();
 
-        // rekap admin
+        // rekap admin menampilkan nama karyawan dan departemen peserta lembur
         $admin = $this->akun(Pengguna::ROLE_ADMIN, null, 'admin_uji');
-        $this->actingAs($admin)->get(route('admin.lembur.index'))->assertOk()->assertSee($rencana->no_pengajuan);
-        $this->get(route('admin.lembur.excel'))->assertOk()->assertHeader('content-disposition');
+        $this->actingAs($admin)->get(route('admin.lembur.index'))
+            ->assertOk()
+            ->assertSee($rencana->no_pengajuan)
+            ->assertSee('Andi Pratama')
+            ->assertSee('Formalin');
+
+        $ekspor = $this->get(route('admin.lembur.excel'))
+            ->assertOk()
+            ->assertHeader('content-disposition');
+        $sementara = tempnam(sys_get_temp_dir(), 'rekap-lembur-');
+        file_put_contents($sementara, $ekspor->streamedContent());
+
+        try {
+            $lembar = \PhpOffice\PhpSpreadsheet\IOFactory::load($sementara)->getActiveSheet();
+            $semuaNilai = '';
+            foreach ($lembar->toArray(null, true, true, false) as $baris) {
+                $semuaNilai .= ' ' . implode(' ', array_map('strval', $baris));
+            }
+            $this->assertStringContainsString('Nama Karyawan', $semuaNilai);
+            $this->assertStringContainsString('Andi Pratama', $semuaNilai);
+            $this->assertStringContainsString('Formalin', $semuaNilai);
+        } finally {
+            @unlink($sementara);
+        }
     }
 
     public function test_pemeriksaan_tidak_bisa_diproses_dua_kali(): void

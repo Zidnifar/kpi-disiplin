@@ -117,9 +117,9 @@
                     <tr>
                         <th class="column-no">No</th>
                         <th>No. Pengajuan</th>
-                        <th>Unit</th>
+                        <th>Unit Pengajuan</th>
                         <th>Tanggal</th>
-                        <th class="column-karyawan" style="text-align: center;">Karyawan</th>
+                        <th class="column-karyawan">Nama Karyawan / Departemen</th>
                         <th class="column-jam" style="text-align: right;">Rencana</th>
                         <th class="column-jam" style="text-align: right;">Realisasi</th>
                         <th>Status</th>
@@ -133,7 +133,20 @@
                         <td><strong>{{ $r->no_pengajuan }}</strong></td>
                         <td>{{ $r->departemen->nama_dept ?? '—' }}</td>
                         <td>{{ \App\Support\Format::tanggal($r->tanggal_lembur) }}</td>
-                        <td style="text-align: center;">{{ method_exists($r, 'detail') ? $r->detail->count() : '-' }}</td>
+                        <td>
+                            @if ($r->detail->isNotEmpty())
+                                <div class="daftar-karyawan-lembur">
+                                    @foreach ($r->detail as $detail)
+                                        <div class="item-karyawan-lembur">
+                                            <strong>{{ $detail->karyawan->nama_karyawan ?? 'Karyawan tidak ditemukan' }}</strong>
+                                            <span>{{ $detail->karyawan->departemen->nama_dept ?? 'Departemen tidak diketahui' }}</span>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <span class="text-muted">Belum ada detail karyawan</span>
+                            @endif
+                        </td>
                         <td style="text-align: right;">{{ method_exists($r, 'totalJamRencana') ? \App\Support\Format::jumlahJam($r->totalJamRencana()) : '-' }}</td>
                         <td style="text-align: right;">{{ $real !== null ? \App\Support\Format::jumlahJam($real) : '—' }}</td>
                         <td>
@@ -209,6 +222,31 @@
     width: 100%;
     padding: 0 8px 24px;
     color: #101828;
+}
+
+.daftar-karyawan-lembur {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 190px;
+}
+
+.item-karyawan-lembur {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1.35;
+}
+
+.item-karyawan-lembur strong {
+    color: #101828;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.item-karyawan-lembur span {
+    color: #667085;
+    font-size: 12px;
 }
 
 .summary-grid {

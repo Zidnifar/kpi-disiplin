@@ -38,17 +38,31 @@ class RekapLemburController extends Controller
     {
         [$bulan, $semua] = $this->ambil($request);
 
-        $baris = $semua->map(fn (RencanaLembur $r) => [
-            $r->no_pengajuan,
-            $r->departemen->nama_dept ?? '',
-            $r->tanggal_lembur->toDateString(),
-            $r->detail->count(),
-            $r->totalJamRencana(),
-            $r->totalJamRealisasi(),
-            $r->status_rencana,
-        ])->all();
+        $baris = $semua->flatMap(function (RencanaLembur $r) {
+            if ($r->detail->isEmpty()) {
+                return [[
+                    $r->no_pengajuan, '', '', $r->departemen->nama_dept ?? '',
+                    $r->tanggal_lembur->toDateString(), '', '', '', $r->status_rencana,
+                ]];
+            }
 
-        $biner = EksporExcel::buat("Rekap Lembur {$bulan}", ['No. Pengajuan', 'Unit', 'Tanggal', 'Jumlah Karyawan', 'Jam Rencana', 'Jam Realisasi', 'Status'], $baris);
+            return $r->detail->map(fn ($detail) => [
+                $r->no_pengajuan,
+                $detail->karyawan->nama_karyawan ?? '—',
+                $detail->karyawan->departemen->nama_dept ?? '—',
+                $r->departemen->nama_dept ?? '',
+                $r->tanggal_lembur->toDateString(),
+                $detail->jam_rencana,
+                $detail->total_jam,
+                $detail->catatan_realisasi ?? '',
+                $r->status_rencana,
+            ]);
+        })->all();
+
+        $biner = EksporExcel::buat("Rekap Lembur {$bulan}", [
+            'No. Pengajuan', 'Nama Karyawan', 'Departemen Karyawan', 'Unit Pengajuan',
+            'Tanggal Lembur', 'Jam Rencana', 'Jam Realisasi', 'Catatan Realisasi', 'Status',
+        ], $baris);
 
         return response()->streamDownload(function () use ($biner) {
             echo $biner;
@@ -61,7 +75,7 @@ class RekapLemburController extends Controller
         $bulan = $this->bulanDipilih($request, $this->bulanDariTanggal(RencanaLembur::max('tanggal_lembur')));
         [$awal, $akhir] = $this->rentangBulan($bulan);
 
-        $semua = RencanaLembur::with(['departemen', 'detail'])
+        $semua = RencanaLembur::with(['departemen', 'detail.karyawan.departemen'])
             ->where('status_rencana', '!=', RencanaLembur::DRAF)
             ->whereBetween('tanggal_lembur', [$awal, $akhir])
             ->when($request->filled('unit'), fn ($q) => $q->where('id_dept', $request->input('unit')))
