@@ -98,6 +98,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('lembur', [Admin\RekapLemburController::class, 'index'])->name('lembur.index');
         Route::get('lembur/excel', [Admin\RekapLemburController::class, 'excel'])->name('lembur.excel');
+        Route::get('lembur/{rencana}', [Admin\RekapLemburController::class, 'show'])->name('lembur.show');
     });
 
     // ------------------------------------------------------------------ FITUR KARYAWAN ("saya") — semua peran yang punya data karyawan
