@@ -129,8 +129,8 @@ Route::middleware('auth')->group(function () {
       // ------------------------------------------------------------------ KEPALA UNIT
     Route::middleware('role:kepala_unit')->prefix('unit')->name('unit.')->group(function () {
         Route::get('karyawan', [Unit\KaryawanController::class, 'index'])->name('karyawan.index');
-        Route::get('kehadiran', [Unit\KehadiranController::class, 'index'])->name('kehadiran.index');
-        
+        Route::get('kehadiran', [Unit\KehadiranController::class, 'index'])->name('kehadiran');
+
         Route::get('kpi/pemeriksaan', [Unit\PemeriksaanKpiController::class, 'index'])->name('kpi.pemeriksaan');
         Route::get('kpi/pemeriksaan/{hasil}', [Unit\PemeriksaanKpiController::class, 'show'])->name('kpi.pemeriksaan.show');
         Route::post('kpi/pemeriksaan/{hasil}', [Unit\PemeriksaanKpiController::class, 'tandai'])->name('kpi.pemeriksaan.tandai');
