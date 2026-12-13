@@ -68,18 +68,11 @@ class PemeriksaanController extends Controller
 
     public function show(RencanaLembur $rencana)
     {
-        abort_unless($rencana->status_rencana === RencanaLembur::MENUNGGU_PRODUKSI, 404);
-
-        $relasi = ['pengaju', 'departemen'];
-        foreach (['detail', 'rincian', 'karyawanLembur', 'karyawan_lembur'] as $namaRelasi) {
-            if (method_exists($rencana, $namaRelasi)) {
-                $relasi[] = $namaRelasi;
-                $relasi[] = $namaRelasi . '.karyawan';
-                break;
-            }
-        }
-
-        $rencana->loadMissing($relasi);
+        $rencana->load([
+            'pengaju',
+            'departemen',
+            'detail.karyawan',
+        ]);
 
         return view('lembur.periksa.show', compact('rencana'));
     }
