@@ -35,12 +35,6 @@
                         <button type="submit" class="pn-btn">Jalankan perhitungan</button>
                     </form>
 
-                    <form method="POST" action="{{ route('admin.kpi.penilaian.reset-nilai') }}" data-konfirmasi="Reset semua nilai KPI {{ $periode->nama_periode }} untuk seluruh karyawan? Hasil, rincian, status pemeriksaan, validasi, dan nilai semester terkait akan dihapus. Data absensi serta pelanggaran manual/K3 tetap tersimpan." class="pn-hitung-form">
-                        @csrf
-                        <input type="hidden" name="periode" value="{{ $periode->id_periode }}">
-                        <button type="submit" class="pn-btn pn-btn-reset">Reset nilai</button>
-                    </form>
-
                     <form method="POST" action="{{ route('admin.kpi.penilaian.reset-perhitungan') }}" data-konfirmasi="Reset dan hitung ulang KPI {{ $periode->nama_periode }} untuk seluruh karyawan? Hasil lama, rincian, status pemeriksaan, validasi, dan nilai semester terkait akan diganti." class="pn-hitung-form">
                         @csrf
                         <input type="hidden" name="periode" value="{{ $periode->id_periode }}">

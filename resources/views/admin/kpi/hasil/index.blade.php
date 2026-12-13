@@ -90,6 +90,15 @@
                 </a>
             </div>
         </form>
+        @if (($ringkasan['dinilai'] ?? 0) > 0)
+            <form method="POST" action="{{ route('admin.kpi.hasil.reset-nilai') }}"
+                  data-konfirmasi="Reset semua nilai KPI {{ $periode->nama_periode }} untuk seluruh karyawan? Hasil, rincian, status pemeriksaan, validasi, dan nilai semester terkait akan dihapus. Data absensi serta pelanggaran manual/K3 tetap tersimpan."
+                  class="kpi-reset-form">
+                @csrf
+                <input type="hidden" name="periode" value="{{ $periode->id_periode }}">
+                <button type="submit" class="btn-reset-nilai">Reset Nilai Periode Ini</button>
+            </form>
+        @endif
     </div>
 
     <!-- Kartu ringkasan statistik -->
@@ -469,6 +478,24 @@
     transition: background 0.2s;
 }
 .btn-oranye:hover { background: #e8850f; }
+
+.kpi-reset-form {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 14px;
+}
+.btn-reset-nilai {
+    min-height: 42px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 10px;
+    background: #b42318;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.btn-reset-nilai:hover { background: #912018; }
 
 .summary-grid {
     display: grid;

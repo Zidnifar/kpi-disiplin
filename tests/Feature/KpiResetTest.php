@@ -53,8 +53,8 @@ class KpiResetTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->post(route('admin.kpi.penilaian.reset-nilai'), ['periode' => $periode->id_periode])
-            ->assertRedirect(route('admin.kpi.penilaian.index', ['periode' => $periode->id_periode]))
+            ->post(route('admin.kpi.hasil.reset-nilai'), ['periode' => $periode->id_periode])
+            ->assertRedirect(route('admin.kpi.hasil.index', ['periode' => $periode->id_periode]))
             ->assertSessionHas('sukses');
 
         $this->assertSame(0, HasilKpi::where('id_periode', $periode->id_periode)->count());

@@ -10,6 +10,7 @@ use App\Support\Format;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class HasilKpiController extends Controller
 {
@@ -91,6 +92,19 @@ class HasilKpiController extends Controller
             'hasil' => $hasil,
             'perluDiperiksa' => $kpi->perluDiperiksa($hasil),
         ]);
+    }
+
+    /** Reset seluruh hasil, rincian, validasi, dan nilai semester pada periode terpilih. */
+    public function resetNilai(Request $request, KpiService $kpi): RedirectResponse
+    {
+        $data = $request->validate([
+            'periode' => ['required', Rule::exists('periode_penilaian', 'id_periode')],
+        ], ['periode.required' => 'Pilih periode penilaian.']);
+
+        $jumlah = $kpi->resetHasilTriwulan($data['periode']);
+
+        return redirect()->route('admin.kpi.hasil.index', ['periode' => $data['periode']])
+            ->with('sukses', "Reset nilai selesai. {$jumlah} hasil KPI seluruh karyawan dihapus; absensi dan pelanggaran manual/K3 tetap tersimpan.");
     }
 
     public function validasi(Request $request, HasilKpi $hasil, KpiService $kpi): RedirectResponse

@@ -72,7 +72,6 @@ Route::middleware('auth')->group(function () {
 
         Route::get('kpi/penilaian', [Admin\PenilaianKpiController::class, 'index'])->name('kpi.penilaian.index');
         Route::post('kpi/penilaian/hitung', [Admin\PenilaianKpiController::class, 'hitung'])->name('kpi.penilaian.hitung');
-        Route::post('kpi/penilaian/reset-nilai', [Admin\PenilaianKpiController::class, 'resetNilai'])->name('kpi.penilaian.reset-nilai');
         Route::post('kpi/penilaian/reset-perhitungan', [Admin\PenilaianKpiController::class, 'resetPerhitungan'])->name('kpi.penilaian.reset-perhitungan');
 
         Route::get('kpi/periode', [Admin\PeriodeController::class, 'index'])->name('kpi.periode.index');
@@ -85,6 +84,7 @@ Route::middleware('auth')->group(function () {
         Route::post('kpi/periode/{periode}/hitung', [Admin\HitungKpiController::class, 'proses'])->name('kpi.periode.hitung.proses');
 
         Route::get('kpi/hasil', [Admin\HasilKpiController::class, 'index'])->name('kpi.hasil.index');
+        Route::post('kpi/hasil/reset-nilai', [Admin\HasilKpiController::class, 'resetNilai'])->name('kpi.hasil.reset-nilai');
         Route::get('kpi/hasil/{hasil}', [Admin\HasilKpiController::class, 'show'])->name('kpi.hasil.show');
         Route::post('kpi/hasil/{hasil}/validasi', [Admin\HasilKpiController::class, 'validasi'])->name('kpi.hasil.validasi');
         Route::post('kpi/hasil/{hasil}/kembalikan', [Admin\HasilKpiController::class, 'kembalikan'])->name('kpi.hasil.kembalikan');
