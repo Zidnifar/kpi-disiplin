@@ -34,6 +34,13 @@ class RekapLemburController extends Controller
         ]);
     }
 
+    public function show(RencanaLembur $rencana)
+    {
+        $rencana->load(['departemen', 'detail.karyawan.departemen']);
+
+        return view('admin.lembur.show', compact('rencana'));
+    }
+
     public function excel(Request $request)
     {
         [$bulan, $semua] = $this->ambil($request);

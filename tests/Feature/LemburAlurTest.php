@@ -99,11 +99,17 @@ class LemburAlurTest extends TestCase
         $this->actingAs($this->akunAndi)->get(route('saya.lembur'))->assertOk()->assertSee($rencana->no_pengajuan);
         $this->get(route('saya.lembur.show', $rencana))->assertOk();
 
-        // rekap admin menampilkan nama karyawan dan departemen peserta lembur
+        // tabel admin tetap ringkas; daftar karyawan dibuka melalui aksi detail
         $admin = $this->akun(Pengguna::ROLE_ADMIN, null, 'admin_uji');
         $this->actingAs($admin)->get(route('admin.lembur.index'))
             ->assertOk()
             ->assertSee($rencana->no_pengajuan)
+            ->assertSee('Lihat Detail')
+            ->assertSee('Formalin')
+            ->assertDontSee('Andi Pratama');
+
+        $this->get(route('admin.lembur.show', $rencana))
+            ->assertOk()
             ->assertSee('Andi Pratama')
             ->assertSee('Formalin');
 
