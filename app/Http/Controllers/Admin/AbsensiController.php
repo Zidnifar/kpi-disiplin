@@ -10,8 +10,11 @@ use App\Models\JadwalShift;
 use App\Models\Karyawan;
 use App\Models\KesalahanAbsensi;
 use App\Models\KonfirmasiAbsensi;
+use App\Models\PelanggaranKaryawan;
+use App\Models\PeriodePenilaian;
 use App\Models\ShiftKerja;
 use App\Services\AbsensiImportService;
+use App\Services\KpiService;
 use App\Support\Format;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -81,23 +84,23 @@ class AbsensiController extends Controller
     }
 
     /** Hapus satu data absensi (beserta catatan konfirmasinya) */
-    public function hapus(Absensi $absensi)
+    public function hapus(Absensi $absensi, KpiService $kpi)
     {
         $bulan = $absensi->tanggal_absen->format('Y-m');
-        DB::transaction(fn () => $this->hapusAbsensi(Absensi::whereKey($absensi->getKey())));
+        DB::transaction(fn () => $this->hapusAbsensi(Absensi::whereKey($absensi->getKey()), $kpi));
 
         return redirect()->route('admin.absensi.index', ['bulan' => $bulan])
             ->with('sukses', 'Data absensi dihapus.');
     }
 
     /** Bersihkan semua data absensi pada periode yang sedang ditampilkan (bulan atau rentang tanggal) */
-    public function bersihkan(Request $request)
+    public function bersihkan(Request $request, KpiService $kpi)
     {
         $bulan = $this->bulanDipilih($request);
         [$awal, $akhir] = $this->rentangFilter($request, $bulan);
 
         $jumlah = DB::transaction(fn () => $this->hapusAbsensi(
-            Absensi::whereBetween('tanggal_absen', [$awal, $akhir])
+            Absensi::whereBetween('tanggal_absen', [$awal, $akhir]), $kpi
         ));
 
         return redirect()
@@ -106,7 +109,7 @@ class AbsensiController extends Controller
     }
 
     /** Hapus absensi (+ catatan kesalahan/konfirmasi dan jadwal hasil impor yang tidak terpakai lagi). */
-    private function hapusAbsensi($query): int
+    private function hapusAbsensi($query, KpiService $kpi): int
     {
         $daftar = $query->get(['id_absensi', 'id_karyawan', 'tanggal_absen']);
         if ($daftar->isEmpty()) {
@@ -114,6 +117,29 @@ class AbsensiController extends Controller
         }
 
         $ids = $daftar->pluck('id_absensi')->all();
+        $tanggal = $daftar->pluck('tanggal_absen')->map(fn ($nilai) => $nilai->toDateString());
+        $tanggalAwal = $tanggal->min();
+        $tanggalAkhir = $tanggal->max();
+
+        // Hasil KPI menjadi tidak berlaku jika absensi sumber perhitungannya dihapus.
+        // Cari periode yang bersinggungan dengan rentang tanggal absensi yang dihapus.
+        $periodeIds = PeriodePenilaian::whereDate('tanggal_mulai', '<=', $tanggalAkhir)
+            ->whereDate('tanggal_selesai', '>=', $tanggalAwal)
+            ->pluck('id_periode');
+        foreach ($periodeIds as $idPeriode) {
+            $kpi->resetHasilTriwulan($idPeriode);
+        }
+
+        // Hapus penalti otomatis sebelum absensi dihapus karena FK id_absensi
+        // memakai nullOnDelete; jika terlambat, penalti lama akan menjadi yatim.
+        PelanggaranKaryawan::where('sumber', 'Absensi')->whereIn('id_absensi', $ids)->delete();
+        // Bersihkan juga baris yatim dari versi data lama yang FK-nya sudah menjadi NULL.
+        foreach ($daftar as $baris) {
+            PelanggaranKaryawan::where('sumber', 'Absensi')
+                ->where('id_karyawan', $baris->id_karyawan)
+                ->whereDate('tanggal_pelanggaran', $baris->tanggal_absen->toDateString())
+                ->delete();
+        }
         KesalahanAbsensi::whereIn('id_absensi', $ids)->delete();
         KonfirmasiAbsensi::whereIn('id_absensi', $ids)->delete();
         Absensi::whereIn('id_absensi', $ids)->delete();

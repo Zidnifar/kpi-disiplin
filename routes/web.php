@@ -72,6 +72,8 @@ Route::middleware('auth')->group(function () {
 
         Route::get('kpi/penilaian', [Admin\PenilaianKpiController::class, 'index'])->name('kpi.penilaian.index');
         Route::post('kpi/penilaian/hitung', [Admin\PenilaianKpiController::class, 'hitung'])->name('kpi.penilaian.hitung');
+        Route::post('kpi/penilaian/reset-nilai', [Admin\PenilaianKpiController::class, 'resetNilai'])->name('kpi.penilaian.reset-nilai');
+        Route::post('kpi/penilaian/reset-perhitungan', [Admin\PenilaianKpiController::class, 'resetPerhitungan'])->name('kpi.penilaian.reset-perhitungan');
 
         Route::get('kpi/periode', [Admin\PeriodeController::class, 'index'])->name('kpi.periode.index');
         Route::get('kpi/periode/tambah', [Admin\PeriodeController::class, 'create'])->name('kpi.periode.create');

@@ -23,16 +23,35 @@
                     </select>
                 </form>
 
-                <form id="form-hitung" method="POST" action="{{ route('admin.kpi.penilaian.hitung') }}" data-konfirmasi="Jalankan perhitungan KPI {{ $periode->nama_periode }}? Hasil yang belum tervalidasi akan dihitung ulang." class="pn-hitung-form">
-                    @csrf
-                    <input type="hidden" name="periode" value="{{ $periode->id_periode }}">
-                    @if ($kesiapan['belum'] > 0)
-                        <label class="pn-paksa">
-                            <input type="checkbox" name="paksa" value="1"> Hitung tetap meski ada data belum dikonfirmasi
-                        </label>
-                    @endif
-                    <button type="submit" class="pn-btn">Jalankan perhitungan</button>
-                </form>
+                <div class="pn-hitung-form">
+                    <form id="form-hitung" method="POST" action="{{ route('admin.kpi.penilaian.hitung') }}" data-konfirmasi="Jalankan perhitungan KPI {{ $periode->nama_periode }}? Hasil yang belum tervalidasi akan dihitung ulang." class="pn-hitung-form">
+                        @csrf
+                        <input type="hidden" name="periode" value="{{ $periode->id_periode }}">
+                        @if ($kesiapan['belum'] > 0)
+                            <label class="pn-paksa">
+                                <input type="checkbox" name="paksa" value="1"> Hitung tetap meski ada data belum dikonfirmasi
+                            </label>
+                        @endif
+                        <button type="submit" class="pn-btn">Jalankan perhitungan</button>
+                    </form>
+
+                    <form method="POST" action="{{ route('admin.kpi.penilaian.reset-nilai') }}" data-konfirmasi="Reset semua nilai KPI {{ $periode->nama_periode }} untuk seluruh karyawan? Hasil, rincian, status pemeriksaan, validasi, dan nilai semester terkait akan dihapus. Data absensi serta pelanggaran manual/K3 tetap tersimpan." class="pn-hitung-form">
+                        @csrf
+                        <input type="hidden" name="periode" value="{{ $periode->id_periode }}">
+                        <button type="submit" class="pn-btn pn-btn-reset">Reset nilai</button>
+                    </form>
+
+                    <form method="POST" action="{{ route('admin.kpi.penilaian.reset-perhitungan') }}" data-konfirmasi="Reset dan hitung ulang KPI {{ $periode->nama_periode }} untuk seluruh karyawan? Hasil lama, rincian, status pemeriksaan, validasi, dan nilai semester terkait akan diganti." class="pn-hitung-form">
+                        @csrf
+                        <input type="hidden" name="periode" value="{{ $periode->id_periode }}">
+                        @if ($kesiapan['belum'] > 0)
+                            <label class="pn-paksa">
+                                <input type="checkbox" name="paksa" value="1"> Tetap hitung meski ada data belum dikonfirmasi
+                            </label>
+                        @endif
+                        <button type="submit" class="pn-btn pn-btn-reset-hitung">Reset perhitungan KPI</button>
+                    </form>
+                </div>
             </div>
 
             <!-- Kesiapan data -->
@@ -439,7 +458,11 @@
     background-repeat: no-repeat;
     background-position: right 14px center;
 }
-.pn-hitung-form { display: flex; align-items: center; gap: 14px; }
+.pn-hitung-form { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.pn-btn-reset { background: #b42318; }
+.pn-btn-reset:hover { background: #912018; }
+.pn-btn-reset-hitung { background: #475467; }
+.pn-btn-reset-hitung:hover { background: #344054; }
 .pn-paksa { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #344054; cursor: pointer; }
 .pn-paksa input { width: 15px; height: 15px; accent-color: #ff941c; cursor: pointer; }
 .pn-btn {

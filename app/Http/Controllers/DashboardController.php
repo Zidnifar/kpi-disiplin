@@ -280,9 +280,11 @@ class DashboardController extends Controller
     {
         $periode = $this->periodeTerbaru();
 
+        $totalKaryawan = Karyawan::where('status_karyawan', 'Aktif')->count();
         $adaAbsensi = false;
         $kesalahanPeriode = 0;
         $jumlahHasil = 0;
+        $semuaHasil = false;
         $semuaValid = false;
         if ($periode) {
             $awal = $periode->tanggal_mulai->toDateString();
@@ -291,16 +293,20 @@ class DashboardController extends Controller
             $kesalahanPeriode = KesalahanAbsensi::where('status_perbaikan', '!=', 'Selesai')
                 ->whereIn('id_absensi', Absensi::whereBetween('tanggal_absen', [$awal, $akhir])->select('id_absensi'))
                 ->count();
-            $jumlahHasil = HasilKpi::where('id_periode', $periode->id_periode)->count();
-            $semuaValid = $jumlahHasil > 0
-                && ! HasilKpi::where('id_periode', $periode->id_periode)->where('status_validasi', '!=', KpiService::VALIDASI_OK)->exists();
+            $jumlahHasil = HasilKpi::where('id_periode', $periode->id_periode)
+                ->whereHas('karyawan', fn ($q) => $q->where('status_karyawan', 'Aktif'))
+                ->count();
+            $semuaHasil = $totalKaryawan > 0 && $jumlahHasil === $totalKaryawan;
+            $semuaValid = $semuaHasil
+                && ! HasilKpi::where('id_periode', $periode->id_periode)
+                    ->whereHas('karyawan', fn ($q) => $q->where('status_karyawan', 'Aktif'))
+                    ->where('status_validasi', '!=', KpiService::VALIDASI_OK)
+                    ->exists();
         }
 
-        $totalKaryawan = Karyawan::where('status_karyawan', 'Aktif')->count();
-        $sudahDihitung = $periode
-            ? HasilKpi::where('id_periode', $periode->id_periode)
-                ->whereHas('karyawan', fn ($q) => $q->where('status_karyawan', 'Aktif'))->count()
-            : 0;
+        $sudahDihitung = $jumlahHasil;
+        $tahapKonfirmasi = $adaAbsensi && $kesalahanPeriode === 0;
+        $tahapKpi = $tahapKonfirmasi && $semuaHasil;
 
         $daftarKesalahan = KesalahanAbsensi::with(['absensi.karyawan', 'absensi.konfirmasi'])
             ->where('status_perbaikan', '!=', 'Selesai')
@@ -317,9 +323,9 @@ class DashboardController extends Controller
             'extra' => [
                 'periode' => $periode,
                 'tahapAbsensi' => $adaAbsensi,
-                'tahapKonfirmasi' => $adaAbsensi && $kesalahanPeriode === 0,
-                'tahapKpi' => $jumlahHasil > 0,
-                'tahapValidasi' => $semuaValid,
+                'tahapKonfirmasi' => $tahapKonfirmasi,
+                'tahapKpi' => $tahapKpi,
+                'tahapValidasi' => $tahapKpi && $semuaValid,
                 'tahapAkhir' => $periode?->status_periode === 'Selesai',
             ],
             'totalKaryawan' => $totalKaryawan,

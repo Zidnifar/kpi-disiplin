@@ -56,6 +56,37 @@ class PenilaianKpiController extends Controller
     return view('admin.kpi.penilaian.show', compact('hasil'));
     }   
     
+    /** Reset seluruh hasil dan status validasi pada periode yang dipilih. */
+    public function resetNilai(Request $request, KpiService $kpi): RedirectResponse
+    {
+        $data = $request->validate([
+            'periode' => ['required', Rule::exists('periode_penilaian', 'id_periode')],
+        ], ['periode.required' => 'Pilih periode penilaian.']);
+
+        $jumlah = $kpi->resetHasilTriwulan($data['periode']);
+
+        return redirect()->route('admin.kpi.penilaian.index', ['periode' => $data['periode']])
+            ->with('sukses', "Reset nilai selesai. {$jumlah} hasil KPI seluruh karyawan dihapus; absensi dan pelanggaran manual/K3 tetap tersimpan.");
+    }
+
+    /** Hapus hasil lama, lalu hitung ulang seluruh karyawan pada periode terpilih. */
+    public function resetPerhitungan(Request $request, KpiService $kpi): RedirectResponse
+    {
+        $data = $request->validate([
+            'periode' => ['required', Rule::exists('periode_penilaian', 'id_periode')],
+        ], ['periode.required' => 'Pilih periode penilaian.']);
+
+        try {
+            $hasil = $kpi->resetDanHitungTriwulan($data['periode'], $request->boolean('paksa'));
+        } catch (DomainException $e) {
+            return redirect()->route('admin.kpi.penilaian.index', ['periode' => $data['periode']])
+                ->with('galat', $e->getMessage());
+        }
+
+        return redirect()->route('admin.kpi.penilaian.index', ['periode' => $data['periode']])
+            ->with('sukses', "Reset dan perhitungan ulang selesai: {$hasil['dihitung']} karyawan dihitung ulang.");
+    }
+
     public function hitung(Request $request, KpiService $kpi): RedirectResponse
     {
         $data = $request->validate([

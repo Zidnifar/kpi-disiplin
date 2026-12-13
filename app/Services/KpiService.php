@@ -42,8 +42,13 @@ class KpiService
             $periode->tanggal_selesai->toDateString(),
         ])->get();
 
+        // Hapus seluruh penalti otomatis dalam rentang periode, termasuk baris yatim
+        // dari data lama yang FK absensinya sudah menjadi NULL.
         PelanggaranKaryawan::where('sumber', 'Absensi')
-            ->whereIn('id_absensi', $absensi->pluck('id_absensi'))
+            ->whereBetween('tanggal_pelanggaran', [
+                $periode->tanggal_mulai->toDateString(),
+                $periode->tanggal_selesai->toDateString(),
+            ])
             ->delete();
 
         $baris = [];
@@ -71,6 +76,41 @@ class KpiService
         }
 
         return count($baris);
+    }
+
+    /**
+     * Menghapus seluruh hasil KPI pada satu periode beserta detail dan nilai semester
+     * yang memakai hasil triwulan tersebut. Data absensi dan pelanggaran manual/K3 tetap.
+     */
+    public function resetHasilTriwulan(string $idPeriode): int
+    {
+        return DB::transaction(function () use ($idPeriode) {
+            $periode = PeriodePenilaian::findOrFail($idPeriode);
+            $idHasil = HasilKpi::where('id_periode', $periode->id_periode)->pluck('id_hasil');
+
+            if ($idHasil->isNotEmpty()) {
+                NilaiSemester::where(function ($q) use ($idHasil) {
+                    $q->whereIn('id_hasil_tw_pertama', $idHasil)
+                        ->orWhereIn('id_hasil_tw_kedua', $idHasil);
+                })->delete();
+            }
+
+            $jumlah = HasilKpi::where('id_periode', $periode->id_periode)->delete();
+            $periode->update(['status_periode' => 'Berjalan']);
+
+            return $jumlah;
+        });
+    }
+
+    /** Reset hasil lama lalu hitung ulang semua karyawan aktif pada periode terpilih. */
+    public function resetDanHitungTriwulan(string $idPeriode, bool $paksa = false): array
+    {
+        return DB::transaction(function () use ($idPeriode, $paksa) {
+            $dihapus = $this->resetHasilTriwulan($idPeriode);
+            $hasil = $this->hitungTriwulan($idPeriode, $paksa);
+
+            return ['dihapus' => $dihapus] + $hasil;
+        });
     }
 
     /**
