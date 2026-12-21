@@ -14,10 +14,10 @@
 
 return [
     // Singkatan dari "Sistem KPI Kedisiplinan"
-    'nama' => 'SIPEKA',
+    'nama' => 'SIKAP',
 
     // Kepanjangan; tampil sebagai keterangan di bawah nama pada halaman login
-    'nama_panjang' => 'Sistem KPI Kedisiplinan',
+    'nama_panjang' => 'Sistem Informasi Kinerja Absensi dan Pelanggaran K3',
 
     // Dua huruf pada kotak logo sidebar bila gambar logo gagal dimuat
     'inisial' => 'SP',
